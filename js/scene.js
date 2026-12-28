@@ -11,7 +11,7 @@ let VW,
 const maxRatio = pixelRatio;
 function fitScreen() {
   VW = innerWidth;
-  VH = innerHeight;
+  VH = window.dwApp ? window.dwApp.height() : innerHeight;
   renderer.setPixelRatio(pixelRatio);
   renderer.setSize(VW, VH, false);
   W.U.uPx.value = pixelRatio / maxRatio;

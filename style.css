@@ -4133,3 +4133,20 @@ p {
   font-size: 17px;
   line-height: 1.35;
 }
+
+/* measures the strip under the clock */
+#apI {
+  position: absolute;
+  top: 0;
+  width: 0;
+  height: env(safe-area-inset-top, 0px);
+  visibility: hidden;
+}
+/* a Home Screen app on an iPhone: as tall as the whole screen, down to the bottom edge */
+html.tall,
+html.tall body {
+  height: var(--full);
+}
+html.tall body {
+  transform: translateZ(0);
+}

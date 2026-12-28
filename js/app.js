@@ -4,6 +4,14 @@ const dwApp = (window.dwApp = {
   installed: matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true,
   apple: /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1),
   prompt: null,
+  // With the picture running under the clock, iOS says a Home Screen app is shorter than it is, by the height of that strip.
+  // When the missing part is just that strip, use the true height
+  height() {
+    const h = innerHeight,
+      gap = screen.height - h,
+      top = parseFloat(getComputedStyle(document.getElementById('apI')).height) || 0;
+    return dwApp.installed && dwApp.apple && innerWidth < h && top > 0 && Math.abs(gap - top) <= 8 ? screen.height : h;
+  },
   guide(asked) {
     const seen = localStorage.getItem('dwGuide');
     if (dwApp.installed || (!asked && (seen || !matchMedia('(pointer: coarse)').matches))) return;
@@ -41,7 +49,30 @@ document.getElementById('apG').onclick = async () => {
   if (p) await p.prompt();
 };
 document.getElementById('apX').onclick = dwApp.close;
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// the page takes its height from here, and everything pinned to the screen is pinned to the page
+let lastH = 0;
+const fitApp = () => {
+  if (!dwApp.installed || !dwApp.apple) return;
+  const h = dwApp.height(),
+    full = h > innerHeight;
+  document.documentElement.classList.toggle('tall', full);
+  document.documentElement.style.setProperty('--full', h + 'px');
+  if (h == lastH) return;
+  lastH = h;
+  dispatchEvent(new Event('resize'));
+};
+fitApp();
+for (const e of ['resize', 'pageshow', 'orientationchange']) addEventListener(e, fitApp);
+for (const t of [100, 500, 1500]) setTimeout(fitApp, t);
+if ('serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker,
+    had = !!sw.controller;
+  sw.register('sw.js').catch(() => {});
+  // a new version has arrived: start it now if you are only looking at the front screen, otherwise next time
+  sw.addEventListener('controllerchange', () => {
+    if (had && typeof mode != 'undefined' && mode == 'home') location.reload();
+  });
+}
 try {
   navigator.storage && navigator.storage.persist && navigator.storage.persist();
 } catch (e) {}
