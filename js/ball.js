@@ -14,6 +14,7 @@ const FRICTION = {
   patch: 8,
   snow: 19,
   ice: 0.95,
+  path: 1.1,
   bunker: 15,
 }; // rolling friction
 const BOUNCE = {
@@ -27,6 +28,7 @@ const BOUNCE = {
   corn: [0.06, 0.16],
   snow: [0.03, 0.12],
   ice: [0.4, 0.86],
+  path: [0.6, 0.84],
   patch: [0.18, 0.42],
   bunker: [0.05, 0.16],
 }; // bounce, speed kept
@@ -136,27 +138,35 @@ function step(dt) {
         if (h < 0 || h > 0.97) continue;
         const q = Math.hypot(p.x - t.x, p.z - t.z),
           r =
-            t.ty > 19
-              ? t.ty == 26
-                ? t.r
-                : h < 0.26
-                  ? 0.35
-                  : t.r * (1.15 - h * 0.6)
-              : t.ty > 9
-                ? [10, 11, 17].includes(t.ty)
+            t.ty > 29
+              ? t.ty == 34
+                ? 0
+                : t.ty == 33 || t.ty == 36
                   ? t.r
-                  : t.ty == 16
-                    ? h > 0.68
-                      ? t.r
-                      : 0.35
-                    : h < 0.3
-                      ? 0.4
-                      : t.r * 0.8
-                : t.ty == 3
-                  ? t.r * (h < 0.3 ? 0.1 : 0.85)
-                  : h < 0.08
-                    ? 0.3
-                    : t.r * (1 - h) * 0.8;
+                  : h < 0.26
+                    ? 0.35
+                    : t.r * Math.sqrt(Math.max(0.1, 1 - Math.pow((h - 0.55) / 0.5, 2)))
+              : t.ty > 19
+                ? t.ty == 26
+                  ? t.r
+                  : h < 0.26
+                    ? 0.35
+                    : t.r * (1.15 - h * 0.6)
+                : t.ty > 9
+                  ? [10, 11, 17].includes(t.ty)
+                    ? t.r
+                    : t.ty == 16
+                      ? h > 0.68
+                        ? t.r
+                        : 0.35
+                      : h < 0.3
+                        ? 0.4
+                        : t.r * 0.8
+                  : t.ty == 3
+                    ? t.r * (h < 0.3 ? 0.1 : 0.85)
+                    : h < 0.08
+                      ? 0.3
+                      : t.r * (1 - h) * 0.8;
         if (q < r) {
           shot.trees.add(t);
           if (Math.random() < (hole.dif == 'casual' ? 0.55 : 0.8)) {
@@ -172,8 +182,9 @@ function step(dt) {
         }
       }
     const g = W.hAt(p.x, p.z);
-    if (g < W.WL && p.y < W.WL) return inWater();
-    if (g >= W.WL && p.y <= g + BALL_R) {
+    const under = W.wet(p.x, p.z, g);
+    if (under && p.y < W.WL) return inWater();
+    if (!under && p.y <= g + BALL_R) {
       const l = W.lie(p.x, p.z);
       p.y = g + BALL_R;
       if (shot.carry == null) shot.carry = Math.hypot(p.x - shot.from.x, p.z - shot.from.z);
@@ -319,40 +330,45 @@ function setHelped(miss, s, cr) {
   toast(clubPic('putter', l), `${LINES[l].n} set`, 'The wider cup caught that one');
 }
 const leafColors = ty =>
-  ty > 19
-    ? ty == 22 || ty == 23
-      ? [
-          [0.62, 0.2, 0.08],
-          [0.96, 0.56, 0.22],
-        ]
-      : ty == 27
+  ty > 29
+    ? [
+        [0.2, 0.31, 0.19],
+        [0.55, 0.64, 0.38],
+      ]
+    : ty > 19
+      ? ty == 22 || ty == 23
         ? [
-            [0.08, 0.16, 0.13],
-            [0.3, 0.42, 0.26],
+            [0.62, 0.2, 0.08],
+            [0.96, 0.56, 0.22],
           ]
-        : [
-            [0.6, 0.42, 0.12],
-            [0.95, 0.78, 0.34],
-          ]
-    : ty == 3 || ty == 13 || ty == 15
-      ? [
-          [0.62, 0.36, 0.1],
-          [0.95, 0.72, 0.26],
-        ]
-      : ty == 6
-        ? [
-            [0.7, 0.6, 0.2],
-            [0.95, 0.85, 0.4],
-          ]
-        : ty == 7
+        : ty == 27
           ? [
-              [0.3, 0.25, 0.2],
-              [0.52, 0.45, 0.36],
+              [0.08, 0.16, 0.13],
+              [0.3, 0.42, 0.26],
             ]
           : [
-              [0.1, 0.24, 0.14],
-              [0.38, 0.52, 0.24],
-            ];
+              [0.6, 0.42, 0.12],
+              [0.95, 0.78, 0.34],
+            ]
+      : ty == 3 || ty == 13 || ty == 15
+        ? [
+            [0.62, 0.36, 0.1],
+            [0.95, 0.72, 0.26],
+          ]
+        : ty == 6
+          ? [
+              [0.7, 0.6, 0.2],
+              [0.95, 0.85, 0.4],
+            ]
+          : ty == 7
+            ? [
+                [0.3, 0.25, 0.2],
+                [0.52, 0.45, 0.36],
+              ]
+            : [
+                [0.1, 0.24, 0.14],
+                [0.38, 0.52, 0.24],
+              ];
 // ===== the farm: standing corn grabs the ball, walls and roofs turn it away =====
 const STRAW = [
     [0.62, 0.46, 0.16],
@@ -379,7 +395,16 @@ function hitCrop(k, p) {
   if (!shot.crop) msg(k == 'bale' ? 'Off the hay' : k == 'snowman' ? 'Sorry, snowman' : 'Off a pumpkin', 900);
   shot.crop = 1;
 }
-const WALL_NAME = { barn: 'barn', silo: 'silo', bridge: 'bridge', house: 'haunted house', lodge: 'lodge', pole: 'lift tower' };
+const WALL_NAME = {
+  barn: 'barn',
+  silo: 'silo',
+  bridge: 'bridge',
+  house: 'haunted house',
+  lodge: 'lodge',
+  pole: 'lift tower',
+  house: 'house',
+  club: 'clubhouse',
+};
 function hitWall(p, v, b, dt, roll) {
   const q = W.hitSolid(W.solids, p.x, p.y, p.z);
   if (!q) return false;

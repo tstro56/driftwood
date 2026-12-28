@@ -616,6 +616,11 @@ function scoreHole() {
   if (d <= 0 && hole.corn && !pk) K.cornp = 1;
   if (d <= 0 && hole.skate && !pk) K.skate = 1;
   if (W.n == 30 && hole.long >= 480) K.schuss = 1;
+  if (W.n == 66 && d <= 0 && hole.tee == 'black' && !pk) K.ylake = 1;
+  if (last && N == 9 && courseOf(round.key) == 5) {
+    K.yn = 1;
+    if (sum < rp) K.yu = 1;
+  }
   if (last && N == 9 && courseOf(round.key) == 2) {
     K.hn = 1;
     if (sum < rp) K.hu = 1;

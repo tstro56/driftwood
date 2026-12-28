@@ -86,24 +86,31 @@ const LOOPS = {
     S1: { n: 'Holes 4 to 6', h: [30, 31, 32] },
     S2: { n: 'Holes 7 to 9', h: [33, 34, 35] },
     sfull: { n: 'All 9 holes', h: [27, 28, 29, 30, 31, 32, 33, 34, 35] },
+    Y0: { n: 'Holes 1 to 3', h: [63, 64, 65] },
+    Y1: { n: 'Holes 4 to 6', h: [66, 67, 68] },
+    Y2: { n: 'Holes 7 to 9', h: [69, 70, 71] },
+    yfull: { n: 'All 9 holes', h: [63, 64, 65, 66, 67, 68, 69, 70, 71] },
     // the Flip Side: nine threes, each won at a tour event in season 4
     ...Object.fromEntries(FLIP_SETS.map((h, i) => ['F' + i, { n: FLIP_NAMES[i], h: h.map(k => k + 36) }])),
     hfull: { n: 'All 9 holes', h: [18, 19, 20, 21, 22, 23, 24, 25, 26] },
   },
-  COURSE = ['Evergreen', 'Red Rock', 'Harvest', 'Frostline', 'Flip Side'],
+  COURSE = ['Evergreen', 'Red Rock', 'Harvest', 'Frostline', 'Flip Side', 'Yosemite Lakes'],
   LOOP_KEYS = [
     ['L0', 'L1', 'L2', 'full'],
     ['D0', 'D1', 'D2', 'dfull'],
     ['H0', 'H1', 'H2', 'hfull'],
     ['S0', 'S1', 'S2', 'sfull'],
     FLIP_SETS.map((h, i) => 'F' + i),
+    ['Y0', 'Y1', 'Y2', 'yfull'],
   ],
+  // the first hole of a course. The home course came after the 27 flipped holes
+  courseBase = c => (c == 5 ? 63 : c * 9),
   // which of the three courses a loop or a hole is on, and whether you may play it yet
-  courseOf = p => (LOOPS[p] ? LOOP_KEYS.findIndex(L => L.includes(p)) : Math.min(4, ((+p || 0) / 9) | 0)),
+  courseOf = p => (LOOPS[p] ? LOOP_KEYS.findIndex(L => L.includes(p)) : +p > 62 ? 5 : Math.min(4, ((+p || 0) / 9) | 0)),
   // a Flip Side three opens when you win its event, on any level
   flipOpen = i => [0, 1, 2].some(t => save.tour[`${t}.${27 + i}`]?.w),
   courseOpen = c =>
-    !c || !!(c == 1 ? save.desert : c == 2 ? save.farm : c == 3 ? save.frost : FLIP_SETS.some((h, i) => flipOpen(i))),
+    !c || c == 5 || !!(c == 1 ? save.desert : c == 2 ? save.farm : c == 3 ? save.frost : FLIP_SETS.some((h, i) => flipOpen(i))),
   pickOpen = p =>
     courseOf(p) == 4 ? FLIP_SETS.some((h, i) => (p == 'F' + i || h.includes(+p - 36)) && flipOpen(i)) : courseOpen(courseOf(p)),
   parOf = h => h.reduce((a, i) => a + W.HOLES[i].par, 0);
@@ -127,7 +134,7 @@ const openSave = o => {
   return m;
 };
 // a flipped hole borrows its original's painting
-const picOf = n => (n >= 36 ? n - 36 : n) + 1;
+const picOf = n => (n >= 36 && n < 63 ? n - 36 : n) + 1;
 let save = fresh();
 const goodSave = o => o && typeof o == 'object' && typeof o.coins == 'number' && o.own && o.eq;
 try {

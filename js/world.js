@@ -64,6 +64,12 @@ const W = (() => {
     cur = -1;
   const S = 2;
   function sd(x, z) {
+    if (def.real) {
+      const c = def.real.sd(x, -z);
+      c.t = 1e9;
+      for (const k in TEES) c.t = Math.min(c.t, Math.max(Math.abs(x - TEES[k][0]) - 4, Math.abs(-z - TEES[k][1]) - 5));
+      return c;
+    }
     const d = -z,
       w = noi(x * 0.05, d * 0.05) * 2.2,
       ang = Math.atan2(d - GREEN[1], x - GREEN[0]);
@@ -113,7 +119,7 @@ const W = (() => {
       c = sd(x, z);
     let ch = 1e9;
     for (const p of def.chute) ch = Math.min(ch, poly(p, x, d));
-    let h = def.land(x, d, c, Math.min(c.f, c.g, c.r, ch));
+    let h = def.real ? def.real.land(x, d, c, WL) : def.land(x, d, c, Math.min(c.f, c.g, c.r, ch));
     for (const k in TEES) {
       const T = TEES[k],
         q = Math.max(Math.abs(x - T[0]) - 5, Math.abs(d - T[1]) - 6);
@@ -123,6 +129,10 @@ const W = (() => {
       const T = TEES[k],
         q = Math.max(Math.abs(x - T[0]) - 4, Math.abs(d - T[1]) - 5);
       if (q < 1) h = mix(def.teeY(T[1]) + 0.25, h, sm(0, 1, q));
+    }
+    if (def.real) {
+      if (c.b < 1.5 && c.g > 1) h -= 0.8 * sm(1, -2.4, c.b) - 0.2 * sm(1.5, 0.3, c.b) * sm(-1, 0.3, c.b);
+      return h;
     }
     if (def.gorge) {
       const k = c.r / def.gorge.wall;
@@ -192,13 +202,16 @@ const W = (() => {
   // standing corn, except where it would crowd the short grass, the water or a tee
   const cornHere = (x, z, c) =>
     (c = c || sd(x, z)) && c.f > 2.5 && c.g > 7 && c.b > 2 && c.r > 4 && c.t > 6 && HV.cornAt(def, x, -z);
+  // is this spot under water? On the real course the valley below the dam is lower than the lake, but dry
+  const wet = (x, z, g = hG(x, z)) => g < WL && (!def.real || sd(x, z).r < 0);
   const d_ = z => -z;
   function lie(x, z) {
     if (def.walks && deck(x, z) != null) return 'deck';
     const c = sd(x, z),
       y = hAt(x, z);
     if (icy(x, z)) return 'ice';
-    if (y < WL || (def.gorge && (c.r < 0 || (c.r < def.gorge.wall && y < WL + def.gorge.lost)))) return 'water';
+    if ((def.real ? c.r < 0 : y < WL) || (def.gorge && (c.r < 0 || (c.r < def.gorge.wall && y < WL + def.gorge.lost))))
+      return 'water';
     if (x < B.x0 + 12 || x > B.x1 - 12 || z < B.z0 + 12 || z > B.z1 - 8) return 'ob';
     const hs = def.lodge || def.pueblo;
     if (hs && Math.abs(x - hs[0]) < 22 && Math.abs(d_(z) - hs[1]) < 11) return 'ob';
@@ -207,6 +220,7 @@ const W = (() => {
     if (c.t < 0) return 'tee';
     if (c.g < 2) return 'fringe';
     if (c.f < 0) return 'fairway';
+    if (def.real && def.real.road(x, -z) < 0) return 'path';
     if (def.farm) {
       if (cornHere(x, z, c)) return 'corn';
       if (c.f > 1 && c.g > 3 && HV.patchAt(def, x, -z)) return 'patch';
@@ -253,6 +267,8 @@ float a=smoothstep(w,w*.5,abs(d-r))*.95+step(d,r)*.3+smoothstep(w*1.2,w*.7,d);re
     uSea: { value: 0 },
     uIce: { value: 0 },
     uAur: { value: 0 },
+    uReal: { value: 0 },
+    tWay: { value: null },
     uTall: { value: 1 },
     uTee: { value: [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()] },
     uWL: { value: 0 },
@@ -347,7 +363,7 @@ float a=smoothstep(w,w*.5,abs(d-r))*.95+step(d,r)*.3+smoothstep(w*1.2,w*.7,d);re
     `varying vec3 vP,vN;void main(){vP=position;vN=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
     ZONE +
       `
-uniform sampler2D tSdf,tShade;uniform vec4 uB;uniform vec2 uTee[3];uniform float uWL,uGrid,uWet;uniform vec4 uGo;uniform vec3 uGc;varying vec3 vP,vN;
+uniform sampler2D tSdf,tShade;uniform vec4 uB;uniform vec2 uTee[3];uniform float uWL,uGrid,uWet;uniform vec4 uGo;uniform vec3 uGc;uniform sampler2D tWay;uniform float uReal;varying vec3 vP,vN;
 void main(){vec2 p=vP.xz,uv=(p-uB.xy)/uB.zw;vec4 s=texture2D(tSdf,uv)*31.875-16.;float dist=distance(vP,cameraPosition);
 vec3 kf=br(p*1.07+5.,dist,.024),k=br(p,dist,.058),K=br(p.yx*.9+7.,dist,.020),big=sn(p*.00011).rgb*.6+sn(p*.00027+.4).rgb*.4-.5,md=sn(p*.0011).rgb-.5;float wob=(k.r*.7+k.b*.4+md.r*.8)*(.25+min(dist,160.)*.0065);
 // woodland floor: moss, fern and drifts of fallen leaves
@@ -357,14 +373,15 @@ float te=1e3;for(int i=0;i<3;i++)te=min(te,max(abs(p.x-uTee[i].x)-4.,abs(-p.y-uT
 // mown stripes, bent towards and away from you
 float st=smoothstep(-.30,.30,sin(dot(p,vec2(.86,.5))*.42)+wob*.4);vec3 fw=mix(uPal[4],uPal[5],st*.8+big.r*.5+md.g*.3);c=mix(c,rgh*1.08,smoothstep(2.6,1.7,s.r+wob*.7));c=mix(c,fw,smoothstep(.3,-.3,min(s.r,te)+wob*.6));
 c=mix(c,mix(uPal[4],uPal[3],.35),smoothstep(2.5,1.9,s.g+wob*.4));
-c=mix(c,uPal[8]*.85,smoothstep(3.6,2.,s.a+wob*1.5)*step(1.,m));
+c=mix(c,mix(uPal[8],uPal[0]*.74,uReal)*.85,smoothstep(3.6-uReal*1.6,2.-uReal*1.1,s.a+wob*1.5)*step(1.,m));
 c=mix(c,rgh*.70,smoothstep(1.2,.6,s.b+wob*.5));c=mix(c,uPal[7]*(1.+k.r*.12),smoothstep(.25,-.15,s.b+wob*.4));
 float gm=smoothstep(.12,-.12,s.g+wob*.12);c=mix(c,uPal[6]*(1.+.035*sin(dot(p,vec2(.7,.7))*1.6)),gm);
 // rock: broad vertical knife strokes, lit planes against violet shade, moss on the ledges
-float rk=(1.-smoothstep(.62,.80,vN.y+k.r*.10))*step(1.,s.b)*step(.6,s.g);
+float rk=(1.-smoothstep(.62,.80,vN.y+k.r*.10+uReal*.16))*step(1.,s.b)*step(.6,s.g);
 if(rk>.01){float a=p.x*.8+p.y*.6;vec3 q=br(vec2(vP.y*.5,a),dist,.035),Q=sn(vec2(a*.0010,vP.y*.00022)).rgb-.5;float f=dot(normalize(vN.xz+1e-4),normalize(uSun.xz+1e-4))*.5+.5,led=sn(vec2(a*.00025,vP.y*.0016)).g-.5;
  vec3 rc=mix(uPal[9],uPal[8],smoothstep(.20,.80,f*.45+.28+q.r*.45+Q.r*.7));rc*=1.+br(vec2(vP.y*.6,a*1.3)+2.,dist,.014).r*.42;rc=mix(rc,uPal[9]*.62,smoothstep(.16,.34,Q.g+q.b*.25)*.7);rc=mix(rc,uPal[8]*1.18,smoothstep(.12,.30,led+q.g*.3)*.45);if(uRed>.5)rc=beds(mix(uPal[9],uPal[8],smoothstep(.18,.72,f*.55+.25+q.r*.3+Q.r*.4))*(1.+br(vec2(a*.7,vP.y*1.7),dist,.03).r*.5),vP.y,Q.g*2.4+q.b*.8);c=mix(c,rc,rk);if(uRed<.5)c=mix(c,uPal[3]*.8,rk*smoothstep(.16,.34,Q.b+vN.y*.35-.08+q.b*.2)*.8);}
-c=mix(c,uPal[9]*.6,smoothstep(.1,-.5,vP.y-uWL));
+if(uReal>.5){vec3 wy=texture2D(tWay,uv).rgb;c=mix(c,vec3(.74,.70,.62)*(1.+k.r*.08),smoothstep(.35,.65,wy.g));c=mix(c,mix(vec3(.49,.46,.42),vec3(.58,.55,.51),smoothstep(-.2,.3,K.r+md.g))*(1.+k.r*.18),smoothstep(.35,.65,wy.r));c=mix(c,vec3(.86,.68,.24),smoothstep(.4,.8,wy.b)*.85);}
+c=mix(c,uPal[9]*.6,smoothstep(.1,-.5,vP.y-uWL)*(1.-uReal*step(1.5,s.a)));
 // colour wanders a little from stroke to stroke, less on the short grass
 float am=mix(1.,.95,smoothstep(.2,-.2,min(s.r,te)))*(1.-gm*.55);c*=1.+(k.r*.34+kf.r*.26+K.r*.20+md.r*.16)*am;c=mix(c,c*vec3(1.17,1.03,.78),smoothstep(0.,.35,k.g+md.b*.4)*.6*am);c=mix(c,c*vec3(.80,.98,1.10),smoothstep(0.,-.35,k.g+md.b*.4)*.6*am);
 vec3 N=normalize(vN);float sh=texture2D(tShade,uv).r,x=max(dot(N,uSun),0.)/max(uSun.y,.27)*smoothstep(.15,.95,sh)+k.b*.16*(1.-gm*.6);
@@ -379,8 +396,8 @@ c=zone(c,p);gl_FragColor=vec4(fog(c,vP),0.);}`,
   const watM = mat(
     `varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
     ZONE +
-      `uniform sampler2D tSdf,tShade;uniform vec4 uB;uniform float uSea,uIce;varying vec3 vP;
-void main(){vec2 p=vP.xz,uv=(p-uB.xy)/uB.zw;float r=texture2D(tSdf,uv).a*31.875-16.,d=distance(vP,cameraPosition);
+      `uniform sampler2D tSdf,tShade;uniform vec4 uB;uniform float uSea,uIce,uReal;varying vec3 vP;
+void main(){vec2 p=vP.xz,uv=(p-uB.xy)/uB.zw;float r=texture2D(tSdf,uv).a*31.875-16.,d=distance(vP,cameraPosition);if(uReal>.5&&r>1.4)discard;
 if(uSea>.5&&(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.))r=-16.;vec3 V=normalize(cameraPosition-vP);vec2 w=(sn(p*.00016+uT*.00003).rg-.5)*7.;vec3 k=br(vec2(p.x*.55-uT*.55+w.x,p.y*1.5+w.y),d,.035),q=br(vec2(p.x*.38-uT*.8+w.y,p.y*1.1-w.x+3.),d,.08);
 float F=pow(1.-V.y,3.);vec3 c=mix(uPal[10],uPal[11],smoothstep(-.26,.30,k.r*.8+q.b*.35+F*.4-.12));c=mix(c,mix(uHor,uLit,.3),smoothstep(.06,.34,q.r+k.b*.3+F*.12)*.62);
 c=mix(c,vec3(1.,.985,.93),smoothstep(.24,.36,k.b*.8+q.g*.4)*.75);
@@ -666,6 +683,15 @@ float side=dot(R,uSun)*vX;vec3 c=t.rgb*(.88+.30*(vT-.75))*mix(uShd*.95,uLit*1.1,
     }
     return cactM;
   };
+  let oakM = null;
+  const oak = () => {
+    if (!oakM) {
+      const t = new THREE.CanvasTexture(YL.sheet());
+      t.anisotropy = 4;
+      oakM = treeOf(t);
+    }
+    return oakM;
+  };
   let snowM = null;
   const snow = () => {
     if (!snowM) {
@@ -708,6 +734,26 @@ float side=dot(R,uSun)*vX;vec3 c=t.rgb*(.88+.30*(vT-.75))*mix(uShd*.95,uLit*1.1,
       c.rotate(a);
       c.fillStyle = `rgba(0,0,0,${str})`;
       c.beginPath();
+      if (def.real) {
+        // oaks throw a round, lumpy shadow, joined to the foot of the trunk
+        if (t.ty == 34) continue;
+        const q = t.w / 2.1,
+          l_ = Math.min(L, 26);
+        c.moveTo(0, -0.3);
+        c.lineTo(l_ * 0.6, -0.4);
+        c.lineTo(l_ * 0.6, 0.4);
+        c.lineTo(0, 0.3);
+        for (let i = 0; i < 7; i++) {
+          const b = i * 0.9 + t.x,
+            r_ = q * (0.52 + 0.16 * hsh(t.x + i, t.z)),
+            X = l_ * 0.62 + Math.cos(b) * (l_ * 0.22 + q * 0.3),
+            Z = Math.sin(b) * q * 0.5;
+          c.moveTo(X + r_, Z);
+          c.arc(X, Z, r_, 0, 6.284);
+        }
+        c.fill();
+        continue;
+      }
       c.moveTo(-t.r * 0.6, 0);
       c.quadraticCurveTo(0, -t.r * 1.25, L * 0.45, -t.r * 0.62);
       c.lineTo(L, 0);
@@ -794,7 +840,7 @@ float side=dot(R,uSun)*vX;vec3 c=t.rgb*(.88+.30*(vT-.75))*mix(uShd*.95,uLit*1.1,
         h = def.walks && deck(px, pz) != null ? -99 : hAt(px, pz),
         D = Math.hypot(px - x, pz - z);
       let t = 0;
-      if (c.g < 2.1 || c.b < 0.5 || h < WL + 0.2 || D < 0.1) t = 0;
+      if (c.g < 2.1 || c.b < 0.5 || (def.real ? c.r < 0.6 || def.real.road(px, -pz) < 0.2 : h < WL + 0.2) || D < 0.1) t = 0;
       else if (c.f < 0 || c.t < 0) t = near ? 0.012 + Math.random() * 0.012 : 0;
       else if (c.f < 2.2) t = near ? 0.022 + Math.random() * 0.02 : 0.03;
       else if (Math.min(c.f, c.g) < 11 || c.t < 4) t = 0.05 + Math.random() * 0.08;
@@ -1132,6 +1178,15 @@ vec3 c=mix(mix(uPal[11],uShd,.25),vec3(.99,.99,.96),smoothstep(-.24,.20,s));c=mi
         q => q && Math.hypot(x - q[0], d - q[1]) < 24,
       ) ||
       (def.rows || []).some(q => x > Math.min(q[0], q[2]) - 6 && x < Math.max(q[0], q[2]) + 6 && d > q[1] - 6 && d < q[3] + 6);
+    if (def.real)
+      for (const q of YL.trees(def, rnd)) {
+        addT(q.x, -q.d, q.h, q.ty);
+        const t = trees[trees.length - 1];
+        t.w = q.w;
+        t.r = q.r;
+        if (q.reed) t.y = Math.max(WL, t.y) - 0.15;
+      }
+    yield;
     let tries = 0;
     while (trees.length < def.trees && tries++ < def.trees * 9) {
       if (!(tries % 160)) yield;
@@ -1248,18 +1303,19 @@ vec3 c=mix(mix(uPal[11],uShd,.25),vec3(.99,.99,.96),smoothstep(-.24,.20,s));c=mi
         new THREE.InstancedBufferAttribute(
           new Float32Array(
             o.flatMap(t => [
-              t.h *
-                (t.ty == 20
-                  ? 0.95
-                  : t.ty == 21
-                    ? 0.66
-                    : t.ty % 10 == 4
-                      ? 1.15
-                      : t.ty == 3 || t.ty == 5 || t.ty == 13
-                        ? 0.62
-                        : t.ty == 17
-                          ? 0.8
-                          : 0.5),
+              t.w ||
+                t.h *
+                  (t.ty == 20
+                    ? 0.95
+                    : t.ty == 21
+                      ? 0.66
+                      : t.ty % 10 == 4
+                        ? 1.15
+                        : t.ty == 3 || t.ty == 5 || t.ty == 13
+                          ? 0.62
+                          : t.ty == 17
+                            ? 0.8
+                            : 0.5),
               t.h,
               t.tint * (hsh(t.x, t.z) > 0.5 ? 1 : -1),
               t.ty % 10,
@@ -1268,7 +1324,7 @@ vec3 c=mix(mix(uPal[11],uShd,.25),vec3(.99,.99,.96),smoothstep(-.24,.20,s));c=mi
           4,
         ),
       );
-      const m = new THREE.Mesh(g, def.dry ? cact() : def.farm ? farm() : def.snow ? snow() : treeM);
+      const m = new THREE.Mesh(g, def.real ? oak() : def.dry ? cact() : def.farm ? farm() : def.snow ? snow() : treeM);
       m.frustumCulled = false;
       G.add(m);
     }
@@ -1397,6 +1453,7 @@ vec3 c=mix(mix(uPal[11],uShd,.25),vec3(.99,.99,.96),smoothstep(-.24,.20,s));c=mi
     }
     const rockP = [],
       sol = [];
+    if (def.real) YL.build({ def, G, H, box, lit, rockG, rockM, solids: sol, rockP });
     if (def.snow) FR.build({ def, G, H, box, lit, glowM, U, solids: sol, rockP });
     if (def.farm)
       HV.build({
@@ -1560,7 +1617,13 @@ vec3 c=mix(mix(uPal[11],uShd,.25),vec3(.99,.99,.96),smoothstep(-.24,.20,s));c=mi
     yield;
     G.visible = false;
     scene.add(G);
-    return { G, rockP, solids: sol, HG, NX, NZ, sw, sh, trees, cells, sdf };
+    let way = null;
+    if (def.real) {
+      way = new THREE.CanvasTexture(YL.ways(def, sw, sh));
+      way.flipY = false;
+      way.anisotropy = 4;
+    }
+    return { way, G, rockP, solids: sol, HG, NX, NZ, sw, sh, trees, cells, sdf };
   }
   let shK = ''; // which shadows are painted
   const near_ = [];
@@ -1644,6 +1707,8 @@ vec3 c=mix(mix(uPal[11],uShd,.25),vec3(.99,.99,.96),smoothstep(-.24,.20,s));c=mi
     ({ HG, NX, NZ, sw, sh, trees, cells, rockP: rockP_, solids } = b);
     b.G.visible = true;
     U.tSdf.value = b.sdf;
+    U.uReal.value = def.real ? 1 : 0;
+    U.tWay.value = b.way;
     U.uB.value.set(B.x0, B.z0, sw, sh);
     Object.values(TEES).forEach((t, i) => U.uTee.value[i].set(t[0], t[1]));
     U.uWL.value = WL;
@@ -1958,6 +2023,10 @@ vec3 c=mix(mix(uPal[11],uShd,.25),vec3(.99,.99,.96),smoothstep(-.24,.20,s));c=mi
   const FL = FLIP({ HOLES, MOOD, mix });
   HOLES.push(...FL.HOLES);
   MOOD.push(...FL.MOOD);
+  // the home course, after the flips so every hole keeps its number
+  const YL = YOSEMITE({ sm, mix, noi, hsh });
+  HOLES.push(...YL.HOLES);
+  MOOD.push(...YL.MOOD);
   function sky_(i) {
     U.uRed.value = def.dry ? 1 : 0;
     const k = MOOD[cur],
@@ -2066,7 +2135,7 @@ vec2 d=u-.5;c*=1.-dot(d,d)*.22;gl_FragColor=vec4(mix(c,o.rgb,smoothstep(.2,.85,o
   // compile every shader in the scene, shown or not, so nothing has to be built in the middle of a swing
   let warmed = 0;
   function warm(rd, cam) {
-    const n = scene.children.length + (def.dry ? 1000 : def.farm ? 2000 : def.snow ? 3000 : 0);
+    const n = scene.children.length + (def.dry ? 1000 : def.farm ? 2000 : def.snow ? 3000 : def.real ? 4000 : 0);
     if (warmed == n) return;
     warmed = n;
     rd.compile(scene, cam);
@@ -2159,6 +2228,7 @@ vec2 d=u-.5;c*=1.-dot(d,d)*.22;gl_FragColor=vec4(mix(c,o.rgb,smoothstep(.2,.85,o
     get FW() {
       return FW;
     },
+    wet,
     get WL() {
       return WL;
     },

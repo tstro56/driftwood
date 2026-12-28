@@ -6,6 +6,7 @@
 const MATCH_KEYS = [
     ...['L0', 'L1', 'L2', 'full', 'D0', 'D1', 'D2', 'dfull', 'H0', 'H1', 'H2', 'hfull', 'S0', 'S1', 'S2', 'sfull'],
     ...['F0', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8'],
+    ...['Y0', 'Y1', 'Y2', 'yfull'],
   ],
   MATCH_AB = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', // no I, L, O or U, so nothing looks like a number
   MATCH_TEES = ['white', 'blue', 'black'],

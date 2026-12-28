@@ -70,6 +70,17 @@ const GOALS = [
     'borealis',
   ],
   ['su', 'Snow day', 'Finish all 9 holes at Frostline under par', onceGoal('su'), 'trail', 'borealis'],
+  ['yn', 'Home course', 'Finish all 9 holes at Yosemite Lakes', onceGoal('yn'), 'ball', 'homelake'],
+  ['ylake', 'Dry feet', 'Par or better on The Peninsula from the long tees', onceGoal('ylake'), 'trail', 'drygrass'],
+  ['yu', 'Club champion', 'Finish all 9 holes at Yosemite Lakes under par', onceGoal('yu'), 'trail', 'homelight'],
+  [
+    'yall',
+    'Local knowledge',
+    'Birdie every hole at Yosemite Lakes',
+    s => [W.HOLES.filter((h, i) => i > 62 && s.bests[i] && s.bests[i] < h.par).length, 9],
+    'ball',
+    'foothill',
+  ],
   ['ace', 'Hole in one', 'Hole a tee shot', onceGoal('ace'), 'ball', 'ace'],
 ].map(a => ({ id: a[0], n: a[1], d: a[2], p: a[3], t: a[4], v: a[5] }));
 const LOOK_WORD = { ball: 'ball', trail: 'streak' };

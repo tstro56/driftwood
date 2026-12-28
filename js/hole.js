@@ -158,6 +158,7 @@ const LIES = {
   corn: [0.52, 0.3, 1.9],
   snow: [0.6, 0.32, 1.75],
   ice: [0.95, 0.8, 1.3],
+  path: [0.97, 0.9, 1.15],
   patch: [0.8, 0.5, 1.4],
   bunker: [0.86, 0.75, 1.35],
 };
@@ -502,12 +503,14 @@ const holeNum = n => (n % 9) + 1,
     corn: 'Corn',
     snow: 'Deep snow',
     ice: 'Ice',
+    path: 'Cart path',
     patch: 'Pumpkin patch',
     bunker: 'Bunker',
   };
 const lieName = l =>
   (W.def.dry && { 'deep rough': 'Desert', bunker: 'Sand' }[l]) ||
   (W.def.farm && l == 'deep rough' && 'Tall grass') ||
+  (W.def.real && l == 'deep rough' && 'Dry grass') ||
   (W.def.snow && l == 'rough' && 'Light snow') ||
   LIE_NAMES[l];
 let clubPicKey = '';

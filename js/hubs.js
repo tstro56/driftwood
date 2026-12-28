@@ -174,13 +174,13 @@ function drawSetup() {
               )
             : LOOPS[p] || C_ == 4
               ? LOOP_KEYS[k][C_ == 4 || at < 0 ? 0 : at]
-              : (+p % 9) + k * 9;
+              : (+p % 9) + courseBase(k);
       });
     },
   );
   [...$('crs').children].forEach((b, i) => {
     b.className = 'frame' + (i == C_ ? ' on' : '') + (courseOpen(i) ? '' : ' shut');
-    b.style.backgroundImage = `url(img/h${[4, 13, 21, 36, 18][i]}.webp)`;
+    b.style.backgroundImage = `url(img/h${[4, 13, 21, 36, 18, 67][i]}.webp)`;
   });
   const flip = C_ == 4;
   $('holeS').classList.toggle('flip', flip);
@@ -202,12 +202,12 @@ function drawSetup() {
   else {
     choices(
       'numS',
-      Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => ['h' + (i + C_ * 9), `${i + 1}`])),
+      Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => ['h' + (i + courseBase(C_)), `${i + 1}`])),
       L ? '' : 'h' + save.pick,
       k => pickRound(() => (save.pick = +k.slice(1))),
     );
     [...$('numS').children].forEach((b, i) => {
-      i += C_ * 9;
+      i += courseBase(C_);
       const a = bt(i) ?? save.bests[i];
       b.setAttribute('aria-label', `Only hole ${holeNum(i)}, ${W.HOLES[i].name}${a ? `, your best is ${a}` : ''}`);
     });

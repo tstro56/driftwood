@@ -528,6 +528,41 @@ const BALLS = {
   ice: ['Black ice', '#7fb8d8', x => BP.cracks(x, '#eaf7fd')],
   flake: ['Snowflake', '#2f5f9c', x => BP.flakes(x, '#f4f9ff')],
   sweater: ['Ski sweater', '#b3261e', x => BP.sweater(x, '#f7f0d8')],
+  // the home course: dry hills with poppies, and the big lake with its cypress row
+  foothill: [
+    'Foothill gold',
+    '#e3bd6c',
+    x => {
+      x.fillStyle = '#c39448';
+      for (let i = 0; i < 5; i++) {
+        x.beginPath();
+        x.ellipse(i * 64, 104 + (i % 2) * 14, 58, 30, 0, 0, 7);
+        x.fill();
+      }
+      for (let i = 0; i < 26; i++) {
+        x.fillStyle = i % 4 ? '#e8661f' : '#f7c23c';
+        x.beginPath();
+        x.arc((i * 71) % 256, 22 + ((i * 37) % 84), 5, 0, 7);
+        x.fill();
+      }
+    },
+  ],
+  homelake: [
+    'Home water',
+    '#f4ead0',
+    x => {
+      x.fillStyle = '#2a7f7a';
+      x.fillRect(0, 70, 256, 58);
+      x.fillStyle = '#8fd0c4';
+      for (let i = 0; i < 9; i++) x.fillRect((i * 61) % 256, 80 + ((i * 17) % 40), 40, 4);
+      x.fillStyle = '#1d4a35';
+      for (let i = 0; i < 8; i++) {
+        x.beginPath();
+        x.ellipse(16 + i * 32, 48, 6, 24, 0, 0, 7);
+        x.fill();
+      }
+    },
+  ],
   borealis: ['Borealis', '#0f1a46', x => BP.grad(x, ['#0f1a46', '#1f9a6a', '#7a4fc0', '#0f1a46'])],
   brick: ['Brick', '#a94a32', x => BP.brick(x, '#e2c9ac')],
   steel: ['Blued steel', '#3b5268', x => BP.grad(x, ['#a9c0d4', '#3f5b78', '#182634'])],
@@ -571,6 +606,8 @@ const TRAILS = {
   leaves: ['Falling leaves', '#a8330f', '#ffc24a', 1, 1.8],
   straw: ['Straw', '#a8761c', '#ffe9a0', 0, 1.6],
   avalanche: ['Avalanche', '#7fa6d8', '#ffffff', 2, 2.3],
+  drygrass: ['Dry grass', '#c98f2e', '#ffe9a8', 0, 1.8],
+  homelight: ['Last light home', '#d9531e', '#ffd76a', 4, 2.6],
   powder: ['Powder', '#a9c6e6', '#ffffff', 0, 2],
   borealis: ['Borealis', '#14895a', '#b48cff', 4, 2.7],
   ghost: ['Ghost', '#7fa0b0', '#f6fffb', 4, 2.4],

@@ -163,7 +163,7 @@ const FLIP = ({ HOLES, MOOD, mix }) => {
   // ===== Hard: sand waiting at both sides of where a good drive comes down, and less room between =====
   const done = new Map();
   function hard(h, poly) {
-    if (h.par < 4) return h;
+    if (h.par < 4 || h.real) return h;
     if (done.has(h)) return done.get(h);
     const t = h.TEES.black,
       P = [[t[0], t[1]], ...h.FW],
