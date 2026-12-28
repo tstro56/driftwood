@@ -87,7 +87,10 @@ function rollPrize(rnd = Math.random, dry = save.dry) {
     r,
   };
 }
-let spinning = false;
+let spinning = false,
+  spinJob = null; // the pull on screen: its timers, and what to do when it ends
+// how many pulls the coins cover, up to a hundred at a time
+const canPull = () => (save.spins ? Math.min(100, Math.floor(save.coins / SPIN)) : 0);
 // a run of bulbs round the sign, each a beat behind the last
 $('bulbs').innerHTML = Array.from({ length: 24 }, (_, i) => {
   // eight along the top and bottom, four down each side
@@ -117,6 +120,15 @@ function slotScreen() {
   $('spin').disabled = !go || spinning;
   $('lever').disabled = !go || spinning;
   if (!spinning) machine(go ? 'ready' : '');
+  {
+    const n = canPull(),
+      B = [...(n > 10 ? [10] : []), ...(n > 1 ? [n] : [])];
+    $('spinS').hidden = spinning || !B.length;
+    $('spinS').innerHTML = B.map(
+      k => `<button class="set2" data-n="${k}">${k == n && n > 1 ? `Pull all ${k}` : `Pull ${k}`}</button>`,
+    ).join('');
+    $('skipT').hidden = !spinning;
+  }
   // not while the reels turn: the guarantee would give the prize away
   if (!spinning)
     $('odds').innerHTML =
@@ -195,17 +207,66 @@ function tapLever() {
   requestAnimationFrame(go);
 }
 $('spin').onclick = tapLever;
-function pullLever() {
-  if (spinning || save.coins < price()) return leverBack();
-  spinning = true;
+// one pull: the coins go, the club is yours, before anything moves on screen
+function winClub() {
   const w = rollPrize(),
-    id = w.k + '.' + w.l,
-    nw = !save.own[id];
+    id = w.k + '.' + w.l;
+  w.nw = !save.own[id];
   save.coins -= price();
   save.spins++;
   save.dry = w.r > 1 ? 0 : save.dry + 1;
-  if (nw) save.own[id] = { lv: 1, n: w.n - 1 };
+  if (w.nw) save.own[id] = { lv: 1, n: w.n - 1 };
   else save.own[id].n += w.n;
+  return w;
+}
+$('spinS').onclick = e => {
+  const n = +e.target.closest('button')?.dataset.n;
+  if (n && !spinning) pullLever(Math.min(n, canPull()));
+};
+// a tap anywhere while the reels turn goes straight to what you won
+$('slots').addEventListener('click', e => {
+  if (!spinJob || performance.now() - spinJob.t0 < 250 || e.target.closest('.hd')) return;
+  const j = spinJob;
+  j.timers.forEach(clearTimeout);
+  for (const r of reels) {
+    r.getAnimations().forEach(a => a.finish());
+    r.parentElement.classList.add('hit');
+  }
+  reels.forEach((r, i) => (r.innerHTML = j.last[i]));
+  SND.slam(2);
+  buzz(18);
+  j.end();
+});
+// several pulls at once: what you won, best first, the same club added up
+function haul(W) {
+  const M = new Map();
+  for (const w of W) {
+    const id = w.k + '.' + w.l,
+      q = M.get(id) || { ...w, id, n: 0, nw: false };
+    q.n += w.n;
+    q.nw = q.nw || w.nw;
+    M.set(id, q);
+  }
+  const L = [...M.values()].sort((a, b) => b.r - a.r || b.nw - a.nw || b.n - a.n),
+    up = L.filter(q => canUpgrade(q.k, q.l)).length;
+  return `<b>${W.length} pulls</b>${up ? `${up} club${up == 1 ? '' : 's'} ready to upgrade` : 'Copies added to your bag'}<div class="haul">${L.map(
+    q =>
+      `<button data-go="C.${q.id}" class="r${q.r}">${clubPic(q.k, q.l)}<span>${LINES[q.l].n} ${SLOTS[q.k].toLowerCase()}</span><em>x${q.n}</em>${q.nw ? '<i class="nw">New</i>' : canUpgrade(q.k, q.l) ? '<i class="nw">Upgrade</i>' : ''}</button>`,
+  ).join('')}</div>`;
+}
+$('won').addEventListener('click', e => {
+  const b = e.target.closest('[data-go]');
+  if (b && !spinning) openBag(b.dataset.go);
+});
+function pullLever(many = 1) {
+  if (spinning || save.coins < price()) return leverBack();
+  spinning = true;
+  const W = [];
+  for (let i = 0; i < many && save.coins >= price(); i++) W.push(winClub());
+  // the reels land on the best of them
+  const w = W.reduce((a, b) => (b.r > a.r || (b.r == a.r && b.nw && !a.nw) ? b : a)),
+    id = w.k + '.' + w.l,
+    nw = w.nw;
   saveGame();
   slotScreen();
   $('won').innerHTML = '';
@@ -223,7 +284,9 @@ function pullLever() {
     ],
     last = [cellK(w.k), cellL(w.l, w.k), cellN(w.n)],
     // a good line makes you wait for the last reel
-    D = quick ? [10, 10, 10] : [1000, 1750, w.r > 2 ? 4100 : w.r > 1 ? 3400 : 2500];
+    D = quick ? [10, 10, 10] : W.length > 1 ? [700, 1150, 1700] : [1000, 1750, w.r > 2 ? 4100 : w.r > 1 ? 3400 : 2500];
+  const job = (spinJob = { t0: performance.now(), timers: [], last }),
+    later = (f, t) => job.timers.push(setTimeout(f, t));
   reels.forEach((r, i) => {
     const n = Math.round(D[i] / 62),
       cur = r.lastElementChild?.outerHTML || '';
@@ -240,7 +303,7 @@ function pullLever() {
       ],
       { duration: D[i] },
     );
-    setTimeout(
+    later(
       () => {
         SND.slam(i);
         buzz(14 + i * 6);
@@ -264,42 +327,43 @@ function pullLever() {
       },
       quick ? 10 : D[i] - 260,
     );
-    setTimeout(() => {
+    later(() => {
       r.innerHTML = last[i];
     }, D[i]);
   });
   const t0 = performance.now(),
     tick = quick ? 0 : setInterval(() => performance.now() - t0 < D[2] - 300 && SND.reel(), 88);
-  setTimeout(
-    () => {
-      clearInterval(tick);
-      spinning = false;
-      $('slX').disabled = false;
-      const o = save.own[id],
-        c = COST[w.r][o.lv - 1];
-      $('won').innerHTML =
-        `<div class="prize r${w.r}"><u></u>${clubPic(w.k, w.l)}</div><b>${LINES[w.l].n} ${SLOTS[w.k].toLowerCase()} x${w.n}</b>${nw ? 'New club unlocked. ' : ''}${c ? (o.n >= c ? 'Upgrade ready in your bag.' : `${o.n} of ${c} copies for level ${o.lv + 1}.`) : 'Already maxed. Trade spares for coins in your bag.'}${winButtons(`C.${w.k}.${w.l}`)}`;
-      if (mode != 'slots') return;
-      slotScreen();
-      machine('win r' + w.r);
-      $('slots').scrollTo({ top: $('mach').offsetTop - 8, behavior: quick ? 'auto' : 'smooth' });
-      SND.jackpot(w.r);
-      buzz([0, 20, 40, 70][w.r]);
-      if (quick) return;
-      const cols = RARE_COLS[w.r];
-      for (let k = 0; k < [0, 1, 3, 7][w.r]; k++)
-        setTimeout(() => {
-          const [x, y, b] = midOf($('mach'));
-          sparkAt(k ? b.left + Math.random() * b.width : x, k ? b.top + Math.random() * b.height * 0.7 : y, 46, {
-            v: 520,
-            cols,
-            l: 1.1,
-          });
-          if (k) SND.pop();
-        }, k * 210);
-    },
-    quick ? 60 : D[2] + 120,
-  );
+  job.end = () => {
+    spinJob = null;
+    clearInterval(tick);
+    spinning = false;
+    $('slX').disabled = false;
+    const o = save.own[id],
+      c = COST[w.r][o.lv - 1];
+    $('won').innerHTML =
+      W.length > 1
+        ? haul(W)
+        : `<div class="prize r${w.r}"><u></u>${clubPic(w.k, w.l)}</div><b>${LINES[w.l].n} ${SLOTS[w.k].toLowerCase()} x${w.n}</b>${nw ? 'New club unlocked. ' : ''}${c ? (o.n >= c ? 'Upgrade ready in your bag.' : `${o.n} of ${c} copies for level ${o.lv + 1}.`) : 'Already maxed. Trade spares for coins in your bag.'}${winButtons(`C.${w.k}.${w.l}`)}`;
+    if (mode != 'slots') return;
+    slotScreen();
+    machine('win r' + w.r);
+    $('slots').scrollTo({ top: $('mach').offsetTop - 8, behavior: quick ? 'auto' : 'smooth' });
+    SND.jackpot(w.r);
+    buzz([0, 20, 40, 70][w.r]);
+    if (quick) return;
+    const cols = RARE_COLS[w.r];
+    for (let k = 0; k < [0, 1, 3, 7][w.r]; k++)
+      setTimeout(() => {
+        const [x, y, b] = midOf($('mach'));
+        sparkAt(k ? b.left + Math.random() * b.width : x, k ? b.top + Math.random() * b.height * 0.7 : y, 46, {
+          v: 520,
+          cols,
+          l: 1.1,
+        });
+        if (k) SND.pop();
+      }, k * 210);
+  };
+  later(job.end, quick ? 60 : D[2] + 120);
 }
 
 // ===== a club levels up =====
