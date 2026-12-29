@@ -4,22 +4,20 @@ const dwApp = (window.dwApp = {
   installed: matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true,
   apple: /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1),
   prompt: null,
-  // With the picture running under the clock, iOS says a Home Screen app is shorter than it is, by the height of that strip.
-  // When the missing part is just that strip, use the true height
+  // With the picture running under the clock, iOS makes a Home Screen app's page too short by the height of that strip.
+  // Stretching the page fills it, and iOS then reports the full height. So never decide this from innerHeight: that undoes itself
+  // and flips on every frame. It is decided from the phone's own fixed size, and stays decided until the width changes.
+  tallAt: 0,
   height() {
-    const h = innerHeight,
-      gap = screen.height - h,
-      top = parseFloat(getComputedStyle(document.getElementById('apI')).height) || 0;
-    // the folding iPhone keeps reporting its outer screen when open, so the widths have to agree too
-    return dwApp.installed &&
-      dwApp.apple &&
-      innerWidth < h &&
-      Math.abs(innerWidth - screen.width) < 2 &&
-      top > 0 &&
-      gap > 0 &&
-      gap < 100
-      ? screen.height
-      : h;
+    const w = innerWidth;
+    if (dwApp.tallAt != w) {
+      dwApp.tallAt = 0;
+      const top = parseFloat(getComputedStyle(document.getElementById('apI')).height) || 0;
+      // the folding iPhone keeps reporting its outer screen when open, so the widths have to agree
+      if (dwApp.installed && dwApp.apple && top > 0 && screen.height > screen.width && Math.abs(w - screen.width) < 2)
+        dwApp.tallAt = w;
+    }
+    return dwApp.tallAt ? screen.height : innerHeight;
   },
   guide(asked) {
     let seen = null;
@@ -66,30 +64,41 @@ document.getElementById('apX').onclick = dwApp.close;
 // the page takes its height from here, and everything pinned to the screen is pinned to the page.
 // iOS changes the size after launch, after a fold and after a trip to another app, often without saying so, so this keeps looking
 let lastH = 0,
-  lastW = 0;
+  lastW = 0,
+  changes = [];
 const fitApp = () => {
   const f = document.activeElement;
   if (f && f.matches('input,textarea')) return; // the keyboard is up
-  const h = dwApp.height(),
-    r = document.documentElement,
-    i = getComputedStyle(document.getElementById('apI')),
-    L = parseFloat(i.paddingLeft) || 0,
-    R = parseFloat(i.paddingRight) || 0;
-  r.classList.toggle('side', L + R > 0);
-  if (dwApp.installed && dwApp.apple) {
-    r.classList.toggle('tall', h > innerHeight);
-    r.style.setProperty('--full', h + 'px');
-  }
+  const h = dwApp.height();
   if (h == lastH && innerWidth == lastW) return;
+  // a real phone changes size a few times at most; anything faster is a loop, so hold still
+  const now = performance.now();
+  changes = changes.filter(t => now - t < 3000);
+  if (changes.length > 5) return;
+  changes.push(now);
   lastH = h;
   lastW = innerWidth;
+  const r = document.documentElement;
+  r.classList.toggle('tall', !!dwApp.tallAt);
+  if (dwApp.tallAt) r.style.setProperty('--full', h + 'px');
   dispatchEvent(new Event('resize'));
 };
+const fitSides = () => {
+  const i = getComputedStyle(document.getElementById('apI'));
+  document.documentElement.classList.toggle('side', (parseFloat(i.paddingLeft) || 0) + (parseFloat(i.paddingRight) || 0) > 0);
+};
 fitApp();
-for (const e of ['resize', 'pageshow', 'orientationchange', 'focus']) addEventListener(e, fitApp);
+fitSides();
+for (const e of ['resize', 'pageshow', 'orientationchange', 'focus'])
+  addEventListener(e, () => {
+    fitApp();
+    fitSides();
+  });
 document.addEventListener('visibilitychange', fitApp);
-if (window.visualViewport) visualViewport.addEventListener('resize', fitApp);
-setInterval(fitApp, 400);
+setInterval(() => {
+  fitApp();
+  fitSides();
+}, 500);
 if ('serviceWorker' in navigator) {
   const sw = navigator.serviceWorker,
     had = !!sw.controller;
