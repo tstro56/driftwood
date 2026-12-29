@@ -13,12 +13,14 @@ addEventListener('activate', e =>
   e.waitUntil(
     caches
       .keys()
-      .then(k => Promise.all(k.filter(n => n != V).map(n => caches.delete(n))))
+      .then(k => Promise.all(k.filter(n => n != V && n.startsWith('driftwood-')).map(n => caches.delete(n))))
       .then(() => clients.claim()),
   ),
 );
 addEventListener('fetch', e => {
   const u = new URL(e.request.url);
+  // the test copy lives in its own folder and looks after itself
+  if ('driftwood-' == 'driftwood-' && u.pathname.startsWith('/driftwood/test/')) return;
   // the video asks for pieces of the file, which the cache cannot give, so it comes from the network
   if (e.request.method != 'GET' || u.origin != location.origin || u.pathname.endsWith('.mp4')) return;
   e.respondWith(

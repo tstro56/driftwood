@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Driftwood Test</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="A painted golf game for your phone. Five courses, a tour to win, and rounds to beat your friends at.">
+<meta name="theme-color" content="#143231">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Drift Test">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Driftwood"><meta property="og:description" content="A painted golf game for your phone. Tap to play.">
+<meta property="og:image" content="https://tstro56.github.io/driftwood/test/share.jpg"><meta property="og:url" content="https://tstro56.github.io/driftwood/test/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="lake-192.png"><link rel="apple-touch-icon" href="lake-180.png">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<canvas id="gl" aria-label="Golf hole. Touch the upper left or right to aim. Pull down and swipe up in one motion to swing."></canvas>
+<label id="hap" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
+<div id="hud" hidden>
+ <div id="top"><div id="yd"><b id="toPin"></b><span id="unit"></span></div>
+  <div id="wind"><svg viewBox="-12 -12 24 24"><path id="windA" d="M0-11L7 7 0 3-7 7Z" fill="#ffd76a"/></svg><b id="windT"></b><small id="windU"></small></div>
+  <button id="menuB" aria-label="Pause"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 2.500l6-.500.500 19.500-6 .500zM14 2l6 .500-.500 19.500-6-.500z"/></svg></button></div>
+ <div id="aL" class="aim"><svg viewBox="0 0 48 66"><path d="M35 10L14 33l20 24-7 4L6 34 28 6z" fill="#fff"/></svg></div>
+ <div id="aR" class="aim"><svg viewBox="0 0 48 66"><path d="M13 10l21 23-20 24 7 4 21-27L20 6z" fill="#fff"/></svg></div>
+ <div id="pinL" class="pin"><span></span><i></i></div><div id="zoneL" class="pin"><span></span></div>
+ <div id="meter"><i></i><u></u><span></span></div>
+ <div id="cr0" class="pin cr" hidden><span></span></div><div id="cr1" class="pin cr" hidden><span></span></div><div id="cr2" class="pin cr" hidden><span></span></div><div id="coach" aria-hidden="true"><i></i></div><div id="ff" hidden>2x</div><div id="msg"></div><div id="tip"></div>
+ <div id="fly" hidden><div><b></b><span>ball mph</span></div><div><b></b><span>feet high</span></div><div><b></b><span>yards</span></div></div>
+ <div id="bar"><div id="clubs"><button id="cL" aria-label="Longer club"><svg viewBox="0 0 24 34"><path d="M18 3L5 17l13 14 4-5-8-9 8-9z" fill="#fff8e2"/></svg></button><div><img id="cP" alt=""><p><b id="cN"></b><span id="cY" hidden></span></p></div><button id="cS" aria-label="Shorter club"><svg viewBox="0 0 24 34"><path d="M6 3l13 14L6 31l-4-5 8-9-8-9z" fill="#fff8e2"/></svg></button></div><button id="typeB"></button></div>
+ <button id="airB" aria-label="See landing"><svg viewBox="0 0 40 32" fill="#fff"><path d="M9 3h7v4h8V3h7l7 17a8.500 8.500 0 1 1-15 6h-6a8.500 8.500 0 1 1-15-6z"/><circle cx="9" cy="23" r="4.200" fill="#143231"/><circle cx="31" cy="23" r="4.200" fill="#143231"/></svg><span id="airT" hidden>Back</span></button>
+ <div id="stats" class="sheet up" hidden><div id="sHead"></div><div id="sG"></div><p id="sP"></p><button class="go" id="next">Next shot</button><div class="row" id="sR"><button class="lnk" id="sRe"></button><button class="lnk" id="sMu"></button></div></div>
+</div>
+<div id="intro" hidden><div class="big"><b id="iN"></b><div><b id="iT"></b><span id="iP"></span></div></div><div class="sub"><span id="iM"></span><span>Tap to skip</span></div></div>
+<div id="pause" hidden><div id="mK"><div id="mP" class="pin"><span></span><i></i></div><div id="mB" class="pin"><span>You</span><i></i></div></div>
+ <div id="pTop"><b id="pT"></b><span id="pI"></span></div>
+ <div id="pSh" class="sheet up"><div id="pN"></div><div id="pC"></div><button class="go" id="pR">Resume</button><div class="row"><button class="lnk" id="pX">Restart hole</button><button class="lnk" id="pS"></button><button class="lnk" id="pQ">Save and quit</button></div></div>
+</div>
+<div id="home" class="panel" hidden>
+ <div id="art"><div id="still"></div><h1>Driftwood</h1><b id="tstB">Test version</b><button id="sndB"><svg viewBox="0 0 30 30" fill="currentColor" aria-hidden="true"><path d="M3 11h6l8-7v22l-8-7H3z"/><path class="wv" d="M20 9c4 3 4 9 0 12l-1.500-2c2-2 2-6 0-8zM23 5c7 5 7 15 0 20l-1.500-2c5-4 5-12 0-16z"/></svg></button><div id="hW"><b id="hN"></b><span id="hD"></span></div></div>
+ <div class="sheet low"><div class="hb"><button class="go" id="play">Tee off</button>
+  <button id="pickB"><b>Round setup</b><span id="pkT"></span></button><button id="newB" hidden><b>Start a new round</b></button></div></div>
+</div>
+<div id="hub" class="panel solid sheet" hidden><div class="hd"><h2 id="hbT"></h2><span class="coin" id="hbC"></span></div><div id="hbL"></div></div>
+<nav id="tabs" class="sheet" hidden><button data-tab="home"><svg viewBox="0 0 30 30" fill="currentColor" aria-hidden="true"><path d="M9 2h3v26H9zM12 3l14 5-14 6z"/></svg>Play</button><button data-tab="modes"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="15" cy="15" r="11.500" stroke-width="3.500"/><circle cx="15" cy="15" r="4.500" fill="currentColor" stroke="none"/></svg>Challenges</button><button data-tab="bag"><svg viewBox="0 0 30 30" fill="currentColor" aria-hidden="true"><path d="M8 9h12l1.500 17a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2zM9 7c0-3 1-5 5-5s5 2 5 5zM21 13h3a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2z"/></svg>Bag</button><button data-tab="rewards"><svg viewBox="0 0 30 30" fill="currentColor" aria-hidden="true"><path d="M8 3h14v3h5c0 6-2 9-6 10-1 2-3 3-4 3v4h5v4H8v-4h5v-4c-1 0-3-1-4-3-4-1-6-4-6-10h5z"/></svg>Rewards</button></nav>
+<div id="bag" class="panel solid sheet" hidden><div class="hd"><button id="bgX">Back</button><h2 id="bagH">Your bag</h2></div><div id="bagL"></div></div>
+<div id="slots" class="panel solid sheet" hidden><div class="hd"><button data-home id="slX">Back</button><h2>Slots</h2></div>
+ <div class="coin" id="sC"></div><div id="sM"></div><div id="mach"><div id="bulbs" aria-hidden="true"></div><div id="sign">Club slots</div>
+  <div id="reels"><div class="reel"><div></div></div><div class="reel"><div></div></div><div class="reel"><div></div></div></div>
+  <button id="lever" aria-label="Pull the lever"><i id="slotway"></i><i id="stem"></i><i id="arm"></i></button></div>
+ <div id="won"></div><p id="skipT" hidden>Tap to skip</p><button class="go" id="spin"></button><div id="spinS" hidden></div><p class="odds" id="odds"></p></div>
+<div id="tour" class="panel solid sheet" hidden><div class="hd"><button data-home>Back</button><h2>The tour</h2></div><div id="tuT"></div><div id="tuY"></div><div id="tuV"></div><div id="tuL"></div>
+ <div id="tuS" class="over" role="dialog" aria-modal="true" aria-label="Event" hidden><div class="sheet up"><div id="tuC"></div><button class="go" id="tuG">Tee off</button><button class="lnk" id="tuR" hidden>Start over</button></div></div></div>
+<div id="prog" class="panel solid sheet" hidden><div class="hd"><button data-home>Back</button><h2 id="pgN"></h2></div><div id="pgH"></div><div id="pgL"></div></div>
+<div id="forge" class="over" role="dialog" aria-modal="true" aria-label="Club upgraded" hidden><div id="foB"><b id="foN"></b><div id="foP"></div><em id="foV"></em><div id="foS"></div><button class="go" id="foG">Nice</button></div></div>
+<div id="goals" class="panel solid sheet" hidden><div class="hd"><button data-home>Back</button><h2>Goals</h2></div><div id="gL"></div></div>
+<div id="trail" class="panel solid sheet" hidden><div class="hd"><button data-home>Back</button><h2>The trail</h2></div><p id="tN"></p><div id="tL"></div>
+ <div id="chS" role="dialog" aria-modal="true" aria-label="Challenge" hidden><div class="sheet up"><div id="chT"></div><div id="chP" hidden><img id="chPi" alt=""><b id="chPn"></b><p id="chPt"></p><button class="go" id="chPb">Back</button></div><button class="go" id="chG">Play</button><button class="lnk" id="chN" hidden>Start over</button></div></div></div>
+<div id="end" class="panel" hidden><h1 id="eT"></h1><div class="sheet up"><p id="eS"></p><div id="eL"></div><p class="coin" id="eC"></p><div id="eM"></div>
+ <button class="go" id="again">Play it again</button><button class="set2" id="eFr" hidden></button><div class="row"><button class="lnk" data-home>Menu</button><button class="lnk" id="eSl">Slots</button></div></div></div>
+<div id="setS" class="over" role="dialog" aria-modal="true" aria-label="Set up your round" hidden><div class="sheet up"><div class="hd"><h2>Round setup</h2><button id="setX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 4l15 16M20 5L4 19" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button></div>
+  <h4>Course</h4><div id="crs"></div><h4>Holes</h4><div id="holeS"></div><h5 id="oneT"></h5><div id="numS"></div><h4>Tees</h4><div id="teeS"></div><h4>Difficulty</h4><div id="difS"></div><p id="difT"></p>
+  <button class="go" id="go2">Tee off</button></div></div>
+<div id="keepS" class="over" role="dialog" aria-modal="true" aria-labelledby="keepH" hidden><div class="sheet up"><h2 id="keepH">You have a round going</h2><p id="keepT"></p><button class="go" id="keepG">Resume it</button><button class="lnk" id="keepN">Start a new one</button></div></div>
+<div id="balS" class="over" role="dialog" aria-modal="true" aria-labelledby="balH" hidden><div class="sheet up"><h2 id="balH">Which ball today?</h2><div id="balL"></div><button class="go" id="balG">Tee off</button><div class="lk2"><button class="lnk" id="balM">Buy more</button><button class="lnk" id="balX">Close</button></div></div></div>
+<div id="frS" class="over" role="dialog" aria-modal="true" aria-labelledby="frH" hidden><div class="sheet up"><h2 id="frH"></h2><div id="frL"></div><p id="frE" role="status"></p><button class="go" id="frG"></button><button class="lnk" id="frX">Close</button></div></div>
+<i id="apI" aria-hidden="true"></i><div id="apS" class="over" role="dialog" aria-modal="true" aria-labelledby="apH" hidden><div class="sheet up"><h2 id="apH">Put Driftwood on your Home Screen</h2><video id="apV" src="add-to-home.mp4" poster="poster.jpg" muted loop playsinline preload="none" aria-label="How to do it: tap the dots and Share, tap Add to Home Screen, then tap Add"></video><p id="apT"></p><button class="go" id="apG" hidden>Add it now</button><button class="lnk" id="apX">Play here for now</button></div></div>
+<div id="turn"><b>Turn your phone upright</b></div>
+<div id="cheer" hidden aria-live="polite"><div><b id="cT"></b><span id="cU"></span></div></div>
+<div id="toast" hidden role="status"></div>
+<div id="rpl" hidden><b>Replay</b><em>2x</em><span>Hold for 2x. Tap to skip.</span></div>
+<div id="fade" aria-hidden="true"></div><div id="wipe" aria-hidden="true"><i></i><i></i></div>
+<div id="load" class="sheet" style="position:fixed;inset:0;display:grid;place-items:center;font:900 40px var(--cut);z-index:19">Painting the course</div>
+
+<script>
+// if the game could not start: say why, or try once more in case an update landed half way
+addEventListener('load', () =>
+  setTimeout(() => {
+    if (window.oxbow) return;
+    const say = t => { const l = document.getElementById('load'); l.textContent = t; l.style.cssText += ';padding:0 32px;text-align:center;font-size:28px;line-height:1.2'; };
+    let gl = null, again = 1;
+    try { gl = document.createElement('canvas').getContext('webgl'); } catch (e) {}
+    if (!gl) return say('This browser has 3D graphics turned off, so the course cannot be painted. Open the link in Safari or Chrome.');
+    try { again = sessionStorage.again; sessionStorage.again = 1; } catch (e) {}
+    if (!again) return location.reload();
+    say('The course did not load. Check your connection, then close Driftwood and open it again.');
+  }, 2500));
+</script>
+<script src="js/app.js"></script>
+<script src="js/three.min.js"></script>
+<script src="js/evergreen.js"></script>
+<script src="js/harvest.js"></script>
+<script src="js/frost.js"></script>
+<script src="js/flip.js"></script>
+<script src="js/red-rock.js"></script>
+<script src="js/yosemite-data.js"></script>
+<script src="js/yosemite.js"></script>
+<script src="js/world.js"></script>
+<script src="js/club-parts.js"></script>
+<script src="js/club-models.js"></script>
+<script src="js/trophies.js"></script>
+<script src="js/trail.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/save.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/hole.js"></script>
+<script src="js/swing.js"></script>
+<script src="js/ball.js"></script>
+<script src="js/celebrate.js"></script>
+<script src="js/rounds.js"></script>
+<script src="js/goals.js"></script>
+<script src="js/challenges.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/input.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/bag.js"></script>
+<script src="js/slots.js"></script>
+<script src="js/tour.js"></script>
+<script src="js/hubs.js"></script>
+<script src="js/friends.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/main.js"></script>
+</body></html>

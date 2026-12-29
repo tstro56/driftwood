@@ -1,0 +1,34 @@
+{
+ "name": "Driftwood Test",
+ "short_name": "Drift Test",
+ "description": "A painted golf game for your phone",
+ "id": "/driftwood/test/",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#143231",
+ "theme_color": "#143231",
+ "categories": [
+  "games",
+  "sports"
+ ],
+ "icons": [
+  {
+   "src": "lake-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "lake-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "lake-mask.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
