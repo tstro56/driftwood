@@ -225,7 +225,7 @@ function placeLabel(el, p, dy) {
   const e = $(el),
     v =
       proj.z < 1 &&
-      Math.abs(proj.x) < 1.05 &&
+      Math.abs(proj.x) < (el == 'pinL' && mode == 'aim' ? 0.8 : 1.05) &&
       Math.abs(proj.y) < 1 &&
       !(el == 'pinL' && ((1 - proj.y) / 2) * VH < (topBottom || (topBottom = $('yd').getBoundingClientRect().bottom)) + 30);
   e.style.opacity = v ? 1 : 0;

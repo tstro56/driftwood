@@ -574,6 +574,7 @@ $('bgX').onclick = () => {
     }
     show('end');
     mode = 'end';
+    $('eFr').hidden = !(round && round.all && round.sd && round.sc.length >= round.list.length);
     $('eSl').textContent = f.t;
     freshWins($('eL'));
   }, true);

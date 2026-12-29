@@ -153,6 +153,8 @@ const mendSave = o => {
   for (const k in f) {
     const a = f[k],
       b = o[k];
+    // a single hole is kept as a number, a set of holes by name
+    if (k == 'pick' && typeof b == 'number') continue;
     if (a !== null && (b == null || typeof b != typeof a || (typeof a == 'number' && !isFinite(b)) || Array.isArray(b))) o[k] = a;
   }
   for (const k of ['run', 'day', 'best', 'wk']) if (o[k] === undefined) o[k] = null;
@@ -172,7 +174,8 @@ const mendSave = o => {
     L = r && r.RD && fixRound(r.RD).list;
   if (
     r &&
-    !(L && L.every(i => W.HOLES[i]) && (r.next != null ? L[r.next] != null : W.HOLES[r.hole] && r.H && Array.isArray(r.b)))
+    (!(L && L.every(i => W.HOLES[i]) && (r.next != null ? L[r.next] != null : W.HOLES[r.hole] && r.H && Array.isArray(r.b))) ||
+      (r.RD && (!Array.isArray(r.RD.sc) || (r.RD.all && !LOOPS[r.RD.key]))))
   )
     o.run = null;
   const u = o.tru;
@@ -208,6 +211,12 @@ const mendSave = o => {
     Object.entries(o.tour).filter(
       ([k, r]) => /^[012]\.([0-9]|[12][0-9]|3[0-5])$/.test(k) && r && r.p > 0 && isFinite(r.s) && r.sd > 0,
     ),
+  );
+  // clubs are drawn into the page, so only plain whole numbers are let in
+  o.own = Object.fromEntries(
+    Object.entries(o.own)
+      .filter(([k, q]) => /^[\w.-]+$/.test(k) && q && q.lv > 0)
+      .map(([k, q]) => [k, { ...q, lv: q.lv | 0, n: q.n | 0, ...(q.t != null ? { t: q.t | 0 } : {}) }]),
   );
   if (o.loop && o.loops.L0 == null) o.loops = { ...o.loops, L0: o.loop };
   if (o.pick == 'all' || !(o.pick in LOOPS || W.HOLES[o.pick])) o.pick = 'L0';
@@ -248,6 +257,7 @@ function countChanges(o) {
 // xp joined the countables later: older records get a slot for it, starting from what they had
 function padCounts(o) {
   if (!o.cb || !o.cn) return;
+  if (!Array.isArray(o.cb) || Object.values(o.cn).some(q => !Array.isArray(q))) return void (o.cb = o.cn = o.cid = null);
   if (o.cb.length < 6) o.cb = [...o.cb, o.xp | 0];
   for (const d in o.cn) if (o.cn[d].length < 7) o.cn = { ...o.cn, [d]: [...o.cn[d], 0] };
 }
@@ -397,6 +407,17 @@ function saveGame() {
   save.by = DEVICE;
   keepLocal();
   pushCloud();
+}
+// another tab may have played on while this one sat in the background
+function newerSave() {
+  try {
+    const o = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (!goodSave(o) || !(o.rev > save.rev) || mode != 'home') return;
+    save = mendSave(openSave(o));
+    lastCounts = countables(save);
+    applyLooks();
+    homeScreen();
+  } catch (e) {}
 }
 async function pullCloud() {
   if (!cloudDoc || cloudBusy || mode != 'home') return;

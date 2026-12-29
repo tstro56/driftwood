@@ -96,7 +96,13 @@ function modesView() {
       picOf(E.h[0]),
       'The tour',
       'Three holes against 23 computer golfers.',
-      on ? `Playing ${E.n}` : e < 0 ? 'You have finished every event' : `Next: ${E.n}`,
+      on
+        ? `Playing ${E.n}`
+        : e < 0
+          ? TOUR.events.every((v, i) => eventDone(t, i))
+            ? 'You have finished every event'
+            : 'More events to open'
+          : `Next: ${E.n}`,
     ) +
     card('frB', 1, 'Play a friend', 'Same holes, same wind, lowest score wins.', 'Send a round or enter a code')
   );

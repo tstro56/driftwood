@@ -143,7 +143,7 @@ function tick(dt, draw = true) {
   const g = W.hAt(ball.p.x, ball.p.z),
     h = ball.p.y - g,
     so = 0.05 * Math.max(1, s * 0.72) * (1 + Math.min(3, h * 0.05));
-  ballShadow.visible = ball.st != 'wet' && ball.st != 'in' && g > W.WL;
+  ballShadow.visible = ball.st != 'wet' && ball.st != 'in' && !W.wet(ball.p.x, ball.p.z);
   ballShadow.scale.set(so, so, so);
   ballShadow.position.set(ball.p.x, g + 0.012, ball.p.z);
   ballShadow.material.opacity = 0.42 / (1 + h * 0.04);
@@ -221,8 +221,13 @@ function tick(dt, draw = true) {
   if (!$('hud').hidden) {
     placeLabel('pinL', hole.pin, 2.75);
     $('pinL').firstChild.textContent = clubIdx == 10 ? `${Math.round(pinDist() * 3)} ft` : Math.round(pinDist());
-    if (mode == 'aim') placeLabel('zoneL', landPos, 0);
-    else if (pu) {
+    if (mode == 'aim') {
+      placeLabel('zoneL', landPos, 0);
+      // the flag's number gives way when the two would print on top of each other
+      const a = $('pinL').getBoundingClientRect(),
+        b = $('zoneL').getBoundingClientRect();
+      if (a.right > b.left && a.left < b.right && a.bottom > b.top + 4 && a.top < b.bottom - 4) $('pinL').style.opacity = 0;
+    } else if (pu) {
       $('zoneL').hidden = false;
       $('zoneL').firstChild.textContent = `${Math.round(puttRoll(swing.s) * 3)} ft`;
       placeLabel('zoneL', aimTip, 0);
@@ -301,7 +306,16 @@ function loop(t) {
       setQuality(qualityIdx + 1);
     }
   }
-  if (mode != 'fly' && mode != 'home' && weather && !weather.rain && mode != 'pause' && Math.random() < dt * 0.24 && audio)
+  if (
+    mode != 'fly' &&
+    mode != 'home' &&
+    weather &&
+    !weather.rain &&
+    mode != 'pause' &&
+    Math.random() < dt * (W.def.real ? 0.075 : 0.24) &&
+    audio &&
+    audio.state == 'running'
+  )
     SND.bird(
       [0, 1, 2, 0, 2, 1, 2, 1, 2, 3, 3, 3, 3, 0, 3, 3, 3, 4, 0, 1, 2, 0, 1, 2, 4, 4, 4, 0, 1, 1, 0, 2, 1, 0, 1, 4][
         W.def.flip ?? W.n

@@ -139,7 +139,7 @@ function plunge(y, at = aim) {
   let e = 0;
   for (let i = 0; i < 5; i++) {
     const D = y + e,
-      drop = ball.p.y - Math.max(W.WL, W.hAt(ball.p.x + Math.sin(at) * D, ball.p.z - Math.cos(at) * D));
+      drop = ball.p.y - W.top(ball.p.x + Math.sin(at) * D, ball.p.z - Math.cos(at) * D);
     e = Math.max(0, drop - 8) * (y > 200 ? 0.7 : 0.92);
   }
   return e;
@@ -413,6 +413,9 @@ function setup() {
   const ch_ = round && round.ch;
   if (ball.lie == 'tee' && W.par > 3 && !(ch_ && (ch_.to || ch_.ring))) {
     clubIdx = allowedClub(W.def.lay != null ? W.def.lay : teeNow() == 'white' ? 1 : 0);
+    // a green well inside driver range: take the 3-wood when that lands closer to the flag
+    if (W.def.real && clubIdx == 0 && Math.abs(clubYards(CLUB_LIST[1]) - d) < Math.abs(clubYards(CLUB_LIST[0]) - d))
+      clubIdx = allowedClub(1);
     const q = safeAim(clubYards(CLUB_LIST[clubIdx]) + 15);
     aim = Math.atan2(q[0] - ball.p.x, q[1] + ball.p.z);
   } else {
@@ -442,7 +445,25 @@ function setup() {
   $('stats').hidden = true;
   $('bar').hidden = $('airB').hidden = false;
   $('hub').hidden = $('tabs').hidden = true;
-  $('home').hidden = $('end').hidden = $('intro').hidden = $('cheer').hidden = true;
+  // whatever was open, a menu page or a sheet, is out of the way before a shot
+  for (const i of [
+    'home',
+    'end',
+    'intro',
+    'cheer',
+    'tour',
+    'trail',
+    'bag',
+    'slots',
+    'goals',
+    'prog',
+    'setS',
+    'keepS',
+    'balS',
+    'frS',
+    'tuS',
+  ])
+    if ($(i)) $(i).hidden = true;
   $('hud').hidden = false;
   hud();
   drawGrid();
@@ -597,7 +618,7 @@ function findCarries() {
     for (const q of C) if (carryMarks.length < 3 && !carryMarks.some(r => Math.abs(r[0] - q[0]) < 7)) carryMarks.push(q);
     for (const q of carryMarks) {
       q.p = new V3(ball.p.x + sx * q[0], 0, ball.p.z - cz * q[0]);
-      q.p.y = Math.max(W.WL, W.hAt(q.p.x, q.p.z));
+      q.p.y = W.top(q.p.x, q.p.z);
     }
   }
   for (let i = 0; i < 3; i++) {
@@ -657,7 +678,7 @@ function drawLanding() {
   );
   p.y += plunge(p.y);
   landPos.set(ball.p.x + Math.sin(aim) * p.y, 0, ball.p.z - Math.cos(aim) * p.y);
-  landPos.y = Math.max(W.WL, W.hAt(landPos.x, landPos.z));
+  landPos.y = W.top(landPos.x, landPos.z);
   z.set(landPos.x, landPos.z, r, 1);
   landGlow.position.set(landPos.x, landPos.y, landPos.z);
   landGlow.scale.set(r, clamp(p.y * 0.018, 0.25, 3.2), r);

@@ -212,6 +212,8 @@ const W = (() => {
     const c = sd(x, z),
       y = hAt(x, z);
     if (icy(x, z)) return 'ice';
+    // a tee out on a sea stack is still a tee, whatever is around it
+    if (c.t < 0 && c.r < 0 && y > WL + 1) return 'tee';
     if ((def.real ? c.r < 0 : y < WL) || (def.gorge && (c.r < 0 || (c.r < def.gorge.wall && y < WL + def.gorge.lost))))
       return 'water';
     if (x < B.x0 + 12 || x > B.x1 - 12 || z < B.z0 + 12 || z > B.z1 - 8) return 'ob';
@@ -669,7 +671,7 @@ gl_FragColor=vec4(c,0.);}`,
       mat(
         `attribute vec3 iP;attribute vec4 iS;varying vec2 vU;varying vec3 vP;varying float vT,vX,vD;uniform float uT,uGale,uTall;
 void main(){vec3 to=cameraPosition-iP;vec2 f=normalize(to.xz);vec3 r=vec3(f.y,0.,-f.x);float gu=.55+.45*sin(uT*.5-iP.x*.03+iP.z*.02),sw=(sin(uT*1.5+iP.x*.3+iP.z*.2)*.6+sin(uT*3.1+iP.x*1.7)*.25)*.017*uGale*gu*position.y*position.y*iS.y;
-vec3 p=iP+r*(position.x*iS.x+sw)+vec3(0.,position.y*iS.y*uTall,0.);vP=p;float u=position.x+.5;vX=position.x*2.;if(iS.z<0.)u=1.-u;float ty=iS.w,lo=step(3.5,ty);vU=vec2((ty-lo*4.+.01+u*.98)/4.,(position.y*.985+.004+1.-lo)*.5);vT=abs(iS.z);vD=length(to);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+vec3 p=iP+r*(position.x*iS.x+sw)+vec3(0.,position.y*iS.y*uTall,0.);vP=p;float u=position.x+.5;vX=position.x*2.;if(iS.z<0.)u=1.-u;float ty=iS.w,lo=step(3.5,ty);vU=vec2((ty-lo*4.+.01+u*.98)/4.,(position.y*.985+.004+1.-lo)*.5);vT=abs(iS.z);vD=length(to)*min(1.,15.8/iS.x);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
         `uniform sampler2D tA;varying vec2 vU;varying vec3 vP;varying float vT,vX,vD;
 void main(){if(vD<9.5)discard;vec4 t=texture2D(tA,vU);if(t.a<mix(.42,.22,smoothstep(50.,300.,vD)))discard;t.rgb/=max(t.a,.4);vec3 R=normalize(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])),V=normalize(vP-cameraPosition);
 float side=dot(R,uSun)*vX;vec3 c=t.rgb*(.88+.30*(vT-.75))*mix(uShd*.95,uLit*1.1,smoothstep(-.5,.6,side*.8+vU.y-.40));c=mix(c,c*vec3(1.22,1.06,.72),step(1.,vT)*(vT-1.)*2.2);gl_FragColor=vec4(fog(c,vP),0.);}`,
@@ -906,7 +908,7 @@ vec3 c=mix(mix(uPal[11],uShd,.25),vec3(.99,.99,.96),smoothstep(-.24,.20,s));c=mi
     { transparent: true, depthWrite: false, ...PAINTED },
   );
   const birdM = mat(
-    `attribute vec2 k;uniform float uT;uniform vec3 uBird;varying vec3 vP;void main(){float a=uT*.16*(1.+k.y*.12)+k.x*.35+k.y*2.6,R=34.+k.y*16.+sin(k.x*7.)*5.,fl=sin(uT*(7.+k.y)+k.x*2.3)*smoothstep(-.5,.3,sin(uT*.7+k.x));vec3 o=uBird+vec3(cos(a)*R*1.5,k.y*7.+sin(uT*.4+k.x)*3.,sin(a)*R);vec2 f=normalize(vec2(-sin(a)*1.5,cos(a)));vec3 q=position*1.15*smoothstep(18.,34.,distance(o,cameraPosition));q.y+=abs(q.x)*fl*.8;vec3 p=o+vec3(f.x*q.z-f.y*q.x,q.y,f.y*q.z+f.x*q.x);vP=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    `attribute vec2 k;uniform float uT;uniform vec3 uBird;varying vec3 vP;void main(){float a=uT*.16*(1.+k.y*.12)+k.x*.35+k.y*2.6,R=34.+k.y*16.+sin(k.x*7.)*5.,fl=sin(uT*(7.+k.y)+k.x*2.3)*smoothstep(-.5,.3,sin(uT*.7+k.x));vec3 o=uBird+vec3(cos(a)*R*1.5,k.y*7.+sin(uT*.4+k.x)*3.,sin(a)*R);vec2 f=normalize(vec2(-sin(a)*1.5,cos(a)));vec3 q=position*1.15*smoothstep(45.,85.,distance(o,cameraPosition));q.y+=abs(q.x)*fl*.8;vec3 p=o+vec3(f.x*q.z-f.y*q.x,q.y,f.y*q.z+f.x*q.x);vP=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
     `varying vec3 vP;void main(){gl_FragColor=vec4(fog(mix(uPal[9]*.35,uShd*.3,.4),vP),.8);}`,
     { side: THREE.DoubleSide, u: { uBird: { value: new THREE.Vector3() } } },
   );
@@ -2231,6 +2233,7 @@ vec2 d=u-.5;c*=1.-dot(d,d)*.22;gl_FragColor=vec4(mix(c,o.rgb,smoothstep(.2,.85,o
       return FW;
     },
     wet,
+    top: (x, z) => (def.real && !wet(x, z) ? hAt(x, z) : Math.max(WL, hAt(x, z))),
     get WL() {
       return WL;
     },

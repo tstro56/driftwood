@@ -660,6 +660,9 @@ const ballMesh = new THREE.Mesh(
 );
 W.scene.add(ballMesh);
 function applyLooks() {
+  // a look that no longer exists goes back to the plain one
+  if (!BALLS[save.ball]) save.ball = 'white';
+  if (!TRAILS[save.trail]) save.trail = 'cream';
   const t = ballSkin(BALLS[save.ball] ? save.ball : 'white').t;
   ballMesh.material.map = ballMesh.material.emissiveMap = t;
   ballMesh.material.needsUpdate = true;

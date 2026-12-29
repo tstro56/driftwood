@@ -131,7 +131,6 @@ const YOSEMITE = ({ sm, mix, noi, hsh }) => {
       ],
       f: [[1210, 838, 15]],
       time: ['Early light', 16, 84],
-      bird: 0,
     },
     {
       name: 'Between the Lakes',
@@ -142,7 +141,6 @@ const YOSEMITE = ({ sm, mix, noi, hsh }) => {
         [1110, 1010],
       ],
       time: ['Morning calm', 24, 94],
-      bird: 1,
     },
     {
       name: 'Cypress Row',
@@ -153,7 +151,6 @@ const YOSEMITE = ({ sm, mix, noi, hsh }) => {
         [690, 1134],
       ],
       time: ['Bright morning', 36, 108],
-      bird: 0,
     },
     {
       name: 'The Peninsula',
@@ -164,7 +161,6 @@ const YOSEMITE = ({ sm, mix, noi, hsh }) => {
         [770, 1512],
       ],
       time: ['Late morning', 48, 128],
-      bird: 2,
     },
     {
       name: 'Little Dam',
@@ -175,7 +171,6 @@ const YOSEMITE = ({ sm, mix, noi, hsh }) => {
         [1090, 1461],
       ],
       time: ['Noon in the foothills', 58, 165],
-      bird: 1,
     },
     {
       name: 'Along the Creek',
@@ -190,7 +185,6 @@ const YOSEMITE = ({ sm, mix, noi, hsh }) => {
         [1640, 1535, 14],
       ],
       time: ['Afternoon', 50, 226],
-      bird: 0,
     },
     {
       name: 'Up the Rocks',
@@ -201,7 +195,6 @@ const YOSEMITE = ({ sm, mix, noi, hsh }) => {
         [1848, 1549],
       ],
       time: ['Warm afternoon', 38, 246],
-      bird: 3,
     },
     {
       name: 'Over the Road',
@@ -216,7 +209,6 @@ const YOSEMITE = ({ sm, mix, noi, hsh }) => {
         [1700, 640, 9],
       ],
       time: ['Golden foothills', 32, 262],
-      bird: 0,
     },
     {
       name: 'Home',
@@ -231,8 +223,7 @@ const YOSEMITE = ({ sm, mix, noi, hsh }) => {
         [860, 385, 16],
         [650, 445, 11],
       ],
-      time: ['Last light', 15, 279],
-      bird: 4,
+      time: ['Last light', 14, 270],
     },
   ];
   // tees close together share one level tee box. Each group is a list of map points with the height they are cut to
@@ -271,6 +262,17 @@ const YOSEMITE = ({ sm, mix, noi, hsh }) => {
       for (let i = 1; i < o.length - 1; i++) for (const a of [0, 1]) o[i][a] = (o[i - 1][a] + 2 * o[i][a] + o[i + 1][a]) / 4;
     return o;
   });
+  // roads and paths in short pieces, each with its box, so far ones are skipped
+  const PARK = YLP.park.map(shape),
+    WAYS = [...YLP.road.map(q => [q.slice(1), q[0] / 2]), ...PATH.map(P => [P, 1.4])].flatMap(([P, w]) => {
+      const o = [];
+      for (let i = 0; i < P.length - 1; i += 8) {
+        const Q = P.slice(i, i + 9),
+          { x0, x1, y0, y1 } = shape(Q);
+        o.push([Q, w, x0, x1, y0, y1]);
+      }
+      return o;
+    });
   const HOLES = [],
     MOOD = [];
   // ground, ground, leaf litter, rough, fairway, fairway, green, sand, granite, granite in shade, deep water, light water
@@ -404,9 +406,9 @@ const YOSEMITE = ({ sm, mix, noi, hsh }) => {
       road(x, d) {
         const [X, Y] = back(x, d);
         let m = 99;
-        for (const q of YLP.road) m = Math.min(m, line(q.slice(1), X, Y, 99) - q[0] / 2);
-        for (const P of PATH) m = Math.min(m, line(P, X, Y, 99) - 1.4);
-        for (const P of YLP.park) m = Math.min(m, toShape(shape(P), X, Y, 99));
+        for (const [P, w, x0, x1, y0, y1] of WAYS)
+          if (Math.max(x0 - X, X - x1, y0 - Y, Y - y1) - w < m) m = Math.min(m, line(P, X, Y, 1e9) - w);
+        for (const S of PARK) m = Math.min(m, toShape(S, X, Y, 99));
         return m;
       },
     };
@@ -414,7 +416,7 @@ const YOSEMITE = ({ sm, mix, noi, hsh }) => {
       name: q.name,
       par: q.par,
       real,
-      bird: q.bird,
+      bird: 5,
       wet: 'Lake',
       WL: -0.9,
       gy: 0,
@@ -674,6 +676,7 @@ const YOSEMITE = ({ sm, mix, noi, hsh }) => {
           r = -t + turn,
           c = CAR[(i * 3 + j * 5) % 7];
         box(2, 0.85, 4.9, p[0], y + 0.75, -p[1], c, r);
+        solids.push({ k: 'car', x: p[0], z: -p[1], c: Math.cos(r), s: Math.sin(r), a: 1.1, b: 2.55, y0: y, e: 1.7, r: 0.1 });
         box(1.75, 0.62, 2.5, p[0], y + 1.42, -p[1], 0x27343a, r);
         box(1.7, 0.1, 2.2, p[0], y + 1.76, -p[1], c, r);
         for (const v of [-1.5, 1.5])

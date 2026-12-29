@@ -12,6 +12,7 @@ const getAudio = () => {
       noiseBuffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
       const d = noiseBuffer.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      setTimeout(warmStrikes, 200);
     } catch (e) {
       return null;
     }
@@ -52,6 +53,146 @@ function tone(f, g, t, type = 'sine', dl = 0, f2) {
   o.connect(v).connect(echoOut(a));
   o.start(n);
   o.stop(n + t + 0.02);
+}
+// ===== club on ball =====
+// Each strike is drawn once as a waveform: a very short push (the ball squashing), a few soft notes from the club head that die
+// almost at once, a low thump, and for irons the turf. m: [pitch, loudness, seconds to fade]
+const STRIKE = {
+  driver: {
+    push: 0.00026,
+    m: [
+      [410, 0.4, 0.034],
+      [790, 0.62, 0.032],
+      [1420, 0.62, 0.028],
+      [2340, 0.38, 0.021],
+      [3500, 0.16, 0.013],
+    ],
+    low: [150, 92, 0.3, 0.045],
+    turf: 0,
+    air: 0.14,
+  },
+  wood: {
+    push: 0.00032,
+    m: [
+      [370, 0.42, 0.032],
+      [700, 0.6, 0.029],
+      [1220, 0.48, 0.023],
+      [2020, 0.22, 0.016],
+    ],
+    low: [138, 84, 0.3, 0.045],
+    turf: 0.05,
+    air: 0.1,
+  },
+  iron: {
+    push: 0.00028,
+    m: [
+      [340, 0.32, 0.024],
+      [930, 0.6, 0.02],
+      [1720, 0.52, 0.015],
+      [2780, 0.26, 0.009],
+    ],
+    low: [135, 80, 0.32, 0.038],
+    turf: 0.13,
+    air: 0.08,
+  },
+  wedge: {
+    push: 0.00042,
+    m: [
+      [300, 0.34, 0.024],
+      [740, 0.52, 0.019],
+      [1360, 0.34, 0.013],
+    ],
+    low: [124, 74, 0.3, 0.036],
+    turf: 0.22,
+    air: 0.05,
+  },
+};
+function strikeWave(o, sr, rnd = Math.random) {
+  const n = (sr * 0.42) | 0,
+    y = new Float32Array(n),
+    P = Math.max(4, sr * o.push),
+    m = o.m.map(([f, v, t]) => [6.2832 * f * (1 + (rnd() - 0.5) * 0.025), v * (0.9 + rnd() * 0.2), t]);
+  let ph = 0,
+    t1 = 0,
+    t2 = 0,
+    a1 = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr,
+      on = 1 - Math.exp(-t / (o.push * 0.9)),
+      r = rnd() * 2 - 1;
+    // the push itself, one smooth bump
+    let v = i < P * 2 ? 0.85 * Math.sin((3.1416 * i) / P) * (1 - i / (P * 2)) : 0;
+    for (const [w, g, d] of m) v += g * on * Math.exp(-t / d) * Math.sin(w * t);
+    const [f0, f1, g, d] = o.low;
+    ph += (6.2832 * (f1 + (f0 - f1) * Math.exp(-t / 0.03))) / sr;
+    v += g * (1 - Math.exp(-t / 0.002)) * Math.exp(-t / d) * Math.sin(ph);
+    // turf brushed after the ball has gone: soft, low, and it swells in rather than snapping
+    t1 += (r - t1) * 0.09;
+    t2 += (t1 - t2) * 0.09;
+    v += o.turf * 9 * t2 * (1 - Math.exp(-t / 0.012)) * Math.exp(-t / 0.06);
+    a1 += (r - a1) * 0.2;
+    v += o.air * a1 * Math.exp(-t / 0.02);
+    y[i] = v;
+  }
+  // a little open air: the sound coming back off the ground and the trees, duller and much quieter
+  const z = new Float32Array(n);
+  for (const [d, g] of [
+    [0.019, 0.13],
+    [0.037, 0.09],
+    [0.071, 0.06],
+  ]) {
+    const k = (d * (0.94 + rnd() * 0.12) * sr) | 0;
+    let l = 0;
+    for (let i = k; i < n; i++) z[i] += (l += (y[i - k] - l) * 0.16) * g;
+  }
+  let top = 0;
+  for (let i = 0; i < n; i++) {
+    y[i] = Math.tanh((y[i] + z[i]) * 0.9) * Math.min(1, (n - i) / (sr * 0.06));
+    top = Math.max(top, Math.abs(y[i]));
+  }
+  for (let i = 0; i < n; i++) y[i] /= top;
+  return y;
+}
+const strikes = {};
+// draw them ahead of time, one at a time, so the first hit never waits for its sound
+function warmStrikes() {
+  const a = audio;
+  if (!a || !save.snd) return;
+  for (const k in STRIKE) {
+    const L = (strikes[k] ||= []);
+    if (L.length >= 3) continue;
+    const y = strikeWave(STRIKE[k], a.sampleRate),
+      b = a.createBuffer(1, y.length, a.sampleRate);
+    b.copyToChannel(y, 0);
+    L.push(b);
+    return void setTimeout(warmStrikes, 60);
+  }
+}
+function strike(k, p, q) {
+  const a = getAudio();
+  if (!a) return;
+  const o = STRIKE[k] || STRIKE.wedge,
+    L = (strikes[k] ||= []);
+  // three of each, so two shots in a row are never quite the same
+  if (L.length < 3) {
+    const y = strikeWave(o, a.sampleRate),
+      b = a.createBuffer(1, y.length, a.sampleRate);
+    b.copyToChannel(y, 0);
+    L.push(b);
+  }
+  const s = a.createBufferSource(),
+    f = a.createBiquadFilter(),
+    v = a.createGain(),
+    pure = clamp((q - 0.9) / 0.08, 0, 1);
+  s.buffer = L[(Math.random() * L.length) | 0];
+  // off the middle it is duller and lower; easy swings are softer all round
+  s.playbackRate.value = (0.9 + 0.1 * pure) * (0.985 + Math.random() * 0.03);
+  f.type = 'lowpass';
+  f.frequency.value = (1700 + 6500 * pure) * (0.55 + 0.45 * p);
+  f.Q.value = 0.4;
+  v.gain.value = (0.14 + 0.6 * p) * (0.8 + 0.2 * pure);
+  s.connect(f).connect(v).connect(echoOut(a));
+  s.start();
 }
 const SND = {
   // the slot machine
@@ -105,10 +246,6 @@ const SND = {
     tone(190, 0.12, 0.12, 'triangle', 0, 120);
   },
   hit(k, p, q = 1) {
-    const a = q > 0.965 ? 1 : 0.45,
-      ring = (L, g) => {
-        for (const [f, v, t] of L) tone(f * (1 + (Math.random() - 0.5) * 0.01), v * p * a * g, t, 'triangle');
-      };
     if (k == 'putter') {
       noise(3200, 1.6, 0.1 + 0.1 * p, 0.012);
       tone(1480, 0.1 + 0.16 * p, 0.045, 'triangle');
@@ -116,53 +253,7 @@ const SND = {
       tone(230, 0.1 * p, 0.05, 'sine', 0, 140);
       return;
     }
-    if (a < 1) {
-      noise(720, 1.4, 0.5 * p, 0.07);
-      tone(300, 0.16 * p, 0.07, 'triangle', 0, 210);
-    }
-    if (k == 'driver') {
-      noise(3000, 0.5, 1.05 * p, 0.012, 'highpass');
-      noise(1700, 0.8, 0.9 * p, 0.034);
-      tone(105, 0.95 * p, 0.16, 'sine', 0, 42);
-      ring(
-        [
-          [1320, 0.2, 0.1],
-          [2790, 0.17, 0.17],
-          [4360, 0.11, 0.24],
-          [6050, 0.05, 0.12],
-        ],
-        1,
-      );
-      noise(5200, 2.5, 0.12 * p, 0.2, 'bandpass', 0.012);
-    } else if (k == 'wood') {
-      noise(2500, 0.5, 0.8 * p, 0.013, 'highpass');
-      noise(1150, 0.8, 0.8 * p, 0.04);
-      tone(98, 0.85 * p, 0.17, 'sine', 0, 42);
-      ring(
-        [
-          [910, 0.2, 0.09],
-          [1980, 0.15, 0.12],
-          [3150, 0.08, 0.15],
-        ],
-        1,
-      );
-      noise(520, 0.7, 0.35 * p, 0.13, 'lowpass', 0.012);
-    } else if (k == 'iron') {
-      noise(4300, 0.6, 0.95 * p, 0.008, 'highpass');
-      noise(2300, 1.1, 0.6 * p, 0.022);
-      tone(2620, 0.13 * p * a, 0.038, 'triangle');
-      tone(5150, 0.09 * p * a, 0.03, 'triangle');
-      tone(128, 0.9 * p, 0.12, 'sine', 0, 48);
-      noise(620, 0.6, 0.75 * p, 0.15, 'lowpass', 0.01, 220);
-      noise(2600, 0.7, 0.14 * p, 0.2, 'bandpass', 0.05);
-    } else {
-      noise(3000, 0.7, 0.45 * p + 0.08, 0.01, 'highpass');
-      noise(1350, 1, 0.5 * p + 0.08, 0.026);
-      tone(108, 0.75 * p + 0.06, 0.13, 'sine', 0, 46);
-      tone(1850, 0.07 * p * a, 0.03, 'triangle');
-      noise(430, 0.6, 0.75 * p + 0.06, 0.21, 'lowpass', 0.012, 160);
-      noise(3700, 0.8, 0.13 * p + 0.02, 0.26, 'bandpass', 0.03, 1800);
-    }
+    strike(k, p, q);
   },
   whoosh(p) {
     noise(500, 1.2, 0.16 * p, 0.24, 'bandpass', 0, 1700);
@@ -186,9 +277,14 @@ const SND = {
         ? tone(150, 0.35 * p, 0.09, 'sine', 0, 80)
         : noise(420, 0.6, 0.45 * p, 0.1, 'lowpass');
   },
+  // a ball into still water: a round plop, the bubble after it, a few drops
   splash() {
-    noise(900, 0.6, 0.6, 0.7, 'lowpass', 0, 250);
-    noise(2600, 0.8, 0.25, 0.45, 'bandpass', 0.06);
+    tone(210, 0.3, 0.09, 'sine', 0, 95);
+    noise(700, 0.5, 0.2, 0.14, 'lowpass', 0, 260);
+    tone(340, 0.2, 0.09, 'sine', 0.05, 820);
+    tone(520, 0.08, 0.06, 'sine', 0.15, 1050);
+    for (let i = 0; i < 4; i++)
+      tone(900 + Math.random() * 900, 0.018, 0.035, 'sine', 0.24 + i * 0.07 + Math.random() * 0.05, 1500 + Math.random() * 900);
   },
   tree() {
     noise(1300, 0.8, 0.5, 0.16);
@@ -223,6 +319,23 @@ const SND = {
   bird(hn = 0) {
     const r = Math.random(),
       g = 0.01 + Math.random() * 0.014;
+    // the home course: one small bird somewhere off in the oaks, then quiet again
+    if (hn == 5) {
+      const q = 0.004 + Math.random() * 0.005,
+        f = 2500 + Math.random() * 700;
+      if (r < 0.4)
+        [0, 0.2, 0.36]
+          .slice(0, 2 + (r < 0.15))
+          .forEach((d, i) => tone(f * [1.18, 0.98, 0.96][i], q, 0.15, 'sine', d, f * [1.14, 0.95, 0.93][i]));
+      else if (r < 0.75)
+        for (let i = 0; i < 4; i++)
+          tone(f * (1.25 - i * 0.05), q * (0.6 + i * 0.13), 0.07, 'sine', i * 0.11, f * (1.4 - i * 0.05));
+      else
+        [0, 0.62, 1.05].forEach((d, i) =>
+          tone([430, 400, 395][i], q * 1.7, [0.42, 0.32, 0.36][i], 'sine', d, [505, 388, 380][i]),
+        );
+      return;
+    }
     if (hn == 1) {
       if (r < 0.6) {
         birdCall(3100, g * 0.9, 0.85, 1900, 'sawtooth');
@@ -315,24 +428,27 @@ const AMBIENCE = {
       this.h = this.mk('bandpass', 900, 2.2);
       this.r = this.mk('bandpass', 1050, 0.5);
     }
-    if (this.n++ % 8) return;
+    if (on && this.n++ % 8) return;
     const t = audio.currentTime,
       ws = on && hole ? hole.ws : 0,
       g = 0.5 + 0.3 * Math.sin(clock * 0.43) + 0.2 * Math.sin(clock * 1.1 + 2),
       go = W.def && W.def.swirl,
-      sea = W.def && W.def.sea;
-    this.w.g.gain.setTargetAtTime(on ? (0.035 + ws * 0.0065) * (0.5 + g) * (go ? 1.5 : 1) : 0, t, 0.4);
+      sea = W.def && W.def.sea,
+      // lakes and ponds make no sound of their own, and the home course is nearly still
+      calm = W.def && W.def.real ? 0.16 : 1,
+      still = W.def && (W.def.real || /lake|pond|marsh|oasis/i.test(W.def.wet || W.def.name));
+    this.w.g.gain.setTargetAtTime(on ? (0.035 + ws * 0.0065) * (0.5 + g) * (go ? 1.5 : 1) * calm : 0, t, 0.4);
     this.w.b.frequency.setTargetAtTime(230 + ws * 12 + g * 170, t, 0.4);
-    this.h.g.gain.setTargetAtTime(on ? ws * 0.0011 * g * g * (go ? 2 : 1) : 0, t, 0.4);
+    this.h.g.gain.setTargetAtTime(on ? ws * 0.0011 * g * g * (go ? 2 : 1) * (calm < 1 ? 0 : 1) : 0, t, 0.4);
     this.h.b.frequency.setTargetAtTime(620 + g * 520, t, 0.5);
     let v = 0;
-    if (on && !go) {
+    if (on && still) v = 0;
+    else if (on && !go) {
       const c = camera.position,
         B = W.B;
       if (c.x > B.x0 && c.x < B.x1 && c.z > B.z0 && c.z < B.z1)
-        v =
-          clamp(1 - W.sd(c.x, c.z).r / (sea ? 140 : 75), 0, 1) ** 2 * (sea ? 0.13 * (0.6 + 0.4 * Math.sin(clock * 0.7)) : 0.075);
-    } else if (on) v = 0.05;
+        v = clamp(1 - W.sd(c.x, c.z).r / (sea ? 140 : 75), 0, 1) ** 2 * (sea ? 0.13 * (0.6 + 0.4 * Math.sin(clock * 0.7)) : 0.04);
+    } else if (on) v = 0.03;
     this.r.g.gain.setTargetAtTime(v, t, 0.5);
   },
 };
@@ -351,7 +467,7 @@ const WHOOSH = {
       s.loop = true;
       this.f = audio.createBiquadFilter();
       this.f.type = 'bandpass';
-      this.f.Q.value = 1.4;
+      this.f.Q.value = 0.7;
       this.g = audio.createGain();
       this.g.gain.value = 0;
       s.connect(this.f).connect(this.g).connect(mixer(audio));
@@ -359,8 +475,8 @@ const WHOOSH = {
     }
     const q = Math.min(1, v / 11),
       t = audio.currentTime;
-    this.g.gain.setTargetAtTime(on ? Math.pow(q, 1.7) * 0.34 : 0, t, 0.018);
-    this.f.frequency.setTargetAtTime(260 + q * q * 1900, t, 0.018);
+    this.g.gain.setTargetAtTime(on ? Math.pow(q, 2) * 0.13 : 0, t, 0.018);
+    this.f.frequency.setTargetAtTime(200 + q * q * 700, t, 0.018);
   },
 };
 // the waterfall gets louder the closer the camera is

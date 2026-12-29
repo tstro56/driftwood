@@ -75,7 +75,8 @@ function step(dt) {
         }
       }
     if (W.def.farm) farmAir(p, v, b, dt);
-    else if (W.solids.length) hitWall(p, v, b, dt);
+    else if (W.solids.length && hitWall(p, v, b, dt) && (shot.wc = (shot.wc | 0) + 1) > 200 && v.length() < 4)
+      return ballAtRest();
     if (!shot.pole && p.y < hole.pin.y + 2.5 && p.y > hole.pin.y) {
       const L = v.x * v.x + v.z * v.z,
         ex = hole.pin.x - p.x,
@@ -251,7 +252,8 @@ function step(dt) {
       sl = l == 'green' ? DIFF[hole.dif].sl : 1,
       gx = -g[0] * GRAVITY * 0.714 * sl,
       gz = -g[1] * GRAVITY * 0.714 * sl;
-    if ((s < 0.07 && Math.hypot(gx, gz) < f * 1.02) || shot.t > 40) return ballAtRest();
+    b.slow = s < 0.12 ? (b.slow || 0) + dt : 0;
+    if (b.slow > 0.7 || (s < 0.07 && Math.hypot(gx, gz) < f * 1.02) || shot.t > 40) return ballAtRest();
     if (s > 1e-4) {
       const q = Math.min(f * dt, s) / s;
       v.x -= v.x * q;
@@ -399,7 +401,8 @@ const WALL_NAME = {
   barn: 'barn',
   silo: 'silo',
   bridge: 'bridge',
-  house: 'haunted house',
+  haunt: 'haunted house',
+  car: 'car',
   lodge: 'lodge',
   pole: 'lift tower',
   house: 'house',
@@ -479,6 +482,19 @@ function leaves(p, t) {
   }
 }
 function ballAtRest() {
+  ball.slow = 0;
+  // never left inside a building
+  for (let i = 0; i < 80; i++) {
+    const p = ball.p,
+      q = W.hitSolid(W.solids, p.x, W.hAt(p.x, p.z) + 0.1, p.z);
+    if (!q || ['bridge', 'gate'].includes(q.o.k)) break;
+    const dx = p.x - q.o.x,
+      dz = p.z - q.o.z,
+      L = Math.hypot(dx, dz) || 1;
+    p.x += (dx / L) * 0.5;
+    p.z += (dz / L) * 0.5;
+    p.y = W.hAt(p.x, p.z) + BALL_R;
+  }
   ball.st = 'rest';
   ball.lie = W.lie(ball.p.x, ball.p.z);
   if (hole.n == 1 && W.par > 3) hole.fir = ['fairway', 'green', 'fringe'].includes(ball.lie);
@@ -507,7 +523,17 @@ const rememberShot = () => {
     h: hole,
     b: ball.p.toArray(),
     lie: ball.lie,
-    o: { n: hole.n, putts: hole.putts, fir: hole.fir, gir: hole.gir, long: hole.long, sand: hole.sand, rk: hole.rk },
+    o: {
+      n: hole.n,
+      putts: hole.putts,
+      fir: hole.fir,
+      gir: hole.gir,
+      long: hole.long,
+      sand: hole.sand,
+      rk: hole.rk,
+      corn: hole.corn,
+      skate: hole.skate,
+    },
   };
 };
 function mulligan() {
@@ -606,23 +632,38 @@ function dropAt() {
       L = back.length();
     back.normalize();
     q = shot.safe.clone();
-    for (let i = 0; ; i++) {
-      const l = W.lie(q.x, q.z);
-      if (
+    const ok = (x, z) => {
+      const l = W.lie(x, z);
+      return (
         l != 'water' &&
         l != 'ob' &&
         l != 'bunker' &&
-        W.sd(q.x, q.z).r > (W.def.gorge ? 8.5 : 4) &&
-        Math.hypot(...W.grad(q.x, q.z)) < 0.25 &&
-        !(W.cells.get(W.ck(q.x, q.z)) || []).some(t => Math.hypot(t.x - q.x, t.z - q.z) < 2)
-      )
-        break;
-      if (i >= L) {
-        q.copy(shot.from);
-        break;
+        W.sd(x, z).r > (W.def.gorge ? 8.5 : 4) &&
+        Math.hypot(...W.grad(x, z)) < 0.25 &&
+        !W.hitSolid(W.solids, x, W.hAt(x, z) + 0.1, z) &&
+        !(W.cells.get(W.ck(x, z)) || []).some(t => Math.hypot(t.x - x, t.z - z) < 2)
+      );
+    };
+    // the nearest good spot by the crossing first, only then the long walk back
+    let hit = false;
+    const far = (x, z) => Math.hypot(x - hole.pin.x, z - hole.pin.z),
+      f0 = far(shot.safe.x, shot.safe.z) - 1;
+    for (let r = 0; r <= 14 && !hit; r += 2)
+      for (let a = 0; a < (r ? 12 : 1) && !hit; a++) {
+        const x = shot.safe.x + Math.cos(a * 0.5236) * r,
+          z = shot.safe.z + Math.sin(a * 0.5236) * r;
+        // and never closer to the hole than where it went in
+        if (far(x, z) >= f0 && ok(x, z)) (q.set(x, 0, z), (hit = true));
       }
-      q.add(back);
-    }
+    if (!hit)
+      for (let i = 0; ; i++) {
+        if (ok(q.x, q.z)) break;
+        if (i >= L) {
+          q.copy(shot.from);
+          break;
+        }
+        q.add(back);
+      }
   }
   q.y = W.hAt(q.x, q.z) + BALL_R;
   return { p: q, lie: W.lie(q.x, q.z) };
@@ -696,6 +737,8 @@ function holed() {
             ? 'Hole in one!'
             : scoreName(q);
   if (!dy) hole.rec = scoreHole();
+  // in an event or a trail round the score is counted on the next screen, so note that this one is in
+  if (inEvent() || inTrailRound()) holedNote();
   else if (!hole.cupx) {
     if (hole.n == 1 && shot.lie == 'tee') feat('ace');
     if ((dy == 'twist' || dy == 'tour') && q < 0) {

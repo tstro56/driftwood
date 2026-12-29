@@ -222,6 +222,16 @@ function flyPath() {
   }
   return new THREE.CatmullRomCurve3(P, false, 'centripetal');
 }
+// a long word in a hole's name shrinks to fit
+const fitTitle = () => {
+  const e = $('iT'),
+    r = document.createRange();
+  for (let i = 0, z = parseFloat(getComputedStyle(e).fontSize); i < 12; i++) {
+    r.selectNodeContents(e);
+    if (Math.max(...[...r.getClientRects()].map(q => q.right), 0) <= innerWidth - 14) break;
+    e.style.fontSize = (z *= 0.93) + 'px';
+  }
+};
 function intro() {
   const D = W.def;
   mode = 'intro';
@@ -232,8 +242,10 @@ function intro() {
   traceGeo.setDrawRange(0, 0);
   flyover = { c: flyPath(), t: 0, at: performance.now(), d: D.par == 5 ? 6 : D.par == 4 ? 5 : 5.2 };
   show('intro');
+  requestAnimationFrame(fitTitle);
   $('iN').textContent = holeNum(W.n);
   $('iT').textContent = D.name;
+  $('iT').style.fontSize = '';
   $('iP').textContent = `Par ${D.par}, ${holeLen(hole.tee)} yards`;
   const b = save.bests[W.n];
   $('iM').textContent = inEvent()
@@ -318,6 +330,8 @@ const captureRound = () => {
       long: hole.long,
       sand: hole.sand,
       rk: hole.rk,
+      corn: hole.corn,
+      skate: hole.skate,
       tee: hole.tee,
       dif: hole.dif,
     },
@@ -332,11 +346,36 @@ function restoreRound(d) {
   }
   W.load(d.hole | 0);
   newHole(k);
-  Object.assign(hole, { n: k.n, putts: k.putts, fir: k.fir, gir: k.gir, long: k.long, sand: k.sand, rk: k.rk });
+  Object.assign(hole, {
+    n: k.n,
+    putts: k.putts,
+    fir: k.fir,
+    gir: k.gir,
+    long: k.long,
+    sand: k.sand,
+    rk: k.rk,
+    corn: k.corn,
+    skate: k.skate,
+  });
   ball.p.fromArray(d.b);
   ball.lie = W.lie(ball.p.x, ball.p.z);
   setup();
 }
+// the app was closed between the ball dropping and the result: carry on from there
+const holedNote = () => {
+    keepRound({ in: 1 });
+    saveGame();
+  },
+  backInCup = () => {
+    const h = hole;
+    ball.st = 'in';
+    mode = 'done';
+    $('bar').hidden = $('airB').hidden = true;
+    holedNote();
+    setTimeout(() => {
+      if (hole === h && mode == 'done') showResult();
+    }, 700);
+  };
 function resumeRound() {
   const r = save.run;
   if (!r) return;
@@ -510,11 +549,14 @@ function finishFlight() {
   if (pausedFrom != 'fly' || !canSave()) return;
   const q = save.snd;
   save.snd = false;
+  // no replay on the way out
+  if (shot) shot.rq = 1;
   for (let i = 0; i < 240 * 60 && mode == 'fly' && (ball.st == 'air' || ball.st == 'roll'); i++) step(1 / 240);
   save.snd = q;
   if (mode == 'rest') keepRound();
   else if (mode == 'done' && inEvent()) return (eventStep(), 1);
   else if (mode == 'done' && inTrailRound()) {
+    holeCounts(hole.n, hole.n - W.par, ball.st != 'in');
     round.sc.push(hole.n);
     if (round.sc.length < round.list.length) saveNextHole();
     else return (challengeEnd(round.sc.reduce((a, b) => a + b, 0) - parOf(round.list)), 1);
@@ -545,6 +587,7 @@ $('pS').onclick = () => {
 };
 addEventListener('visibilitychange', () => {
   if (document.hidden) {
+    if (press) release({ pointerId: press.id, type: 'pointercancel' });
     pause();
     try {
       audio && audio.suspend();
@@ -553,6 +596,7 @@ addEventListener('visibilitychange', () => {
     try {
       audio && save.snd && audio.resume();
     } catch (e) {}
+    newerSave();
     pullCloud();
   }
 });

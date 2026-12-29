@@ -13,7 +13,10 @@ const dwApp = (window.dwApp = {
     return dwApp.installed && dwApp.apple && innerWidth < h && top > 0 && Math.abs(gap - top) <= 8 ? screen.height : h;
   },
   guide(asked) {
-    const seen = localStorage.getItem('dwGuide');
+    let seen = null;
+    try {
+      seen = localStorage.getItem('dwGuide');
+    } catch (e) {}
     if (dwApp.installed || (!asked && (seen || !matchMedia('(pointer: coarse)').matches))) return;
     const s = document.getElementById('apS'),
       v = document.getElementById('apV'),
@@ -34,7 +37,9 @@ const dwApp = (window.dwApp = {
   close() {
     document.getElementById('apS').hidden = true;
     document.getElementById('apV').pause();
-    localStorage.setItem('dwGuide', '1');
+    try {
+      localStorage.setItem('dwGuide', '1');
+    } catch (e) {}
   },
 });
 addEventListener('beforeinstallprompt', e => {
@@ -70,7 +75,7 @@ if ('serviceWorker' in navigator) {
   sw.register('sw.js').catch(() => {});
   // a new version has arrived: start it now if you are only looking at the front screen, otherwise next time
   sw.addEventListener('controllerchange', () => {
-    if (had && typeof mode != 'undefined' && mode == 'home') location.reload();
+    if (had && typeof mode != 'undefined' && mode == 'home' && !document.querySelector('.over:not([hidden])')) location.reload();
   });
 }
 try {

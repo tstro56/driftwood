@@ -100,7 +100,7 @@ function stepBits(dt) {
     bitPos[i * 3 + 2] += v.z * dt;
     let y = bitPos[i * 3 + 1] + v.y * dt;
     if (!v.f && v.y < 0) {
-      const g = Math.max(W.WL, W.hAt(bitPos[i * 3], bitPos[i * 3 + 2])) + 0.012;
+      const g = W.top(bitPos[i * 3], bitPos[i * 3 + 2]) + 0.012;
       if (y < g) {
         y = g;
         v.y = 0;

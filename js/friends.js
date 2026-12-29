@@ -210,7 +210,7 @@ $('eFr').onclick = () => {
 };
 // opened from a friend's link
 function openLink() {
-  const m = /^#m=/i.test(location.hash) && readMatch(decodeURIComponent(location.hash));
+  const m = /^#m=/i.test(location.hash) && readMatch(location.hash);
   if (!m) return false;
   try {
     history.replaceState(null, '', location.pathname);
@@ -218,6 +218,9 @@ function openLink() {
   friendsSheet('match', m);
   return true;
 }
+
+// a link opened while the game is already up
+addEventListener('hashchange', () => mode == 'home' && openLink());
 
 // ===== moving your progress to another phone =====
 const b64 = {
@@ -241,9 +244,12 @@ async function progressCode() {
   }
 }
 async function readProgress(text) {
-  const m = String(text || '')
-    .replace(/\s+/g, '')
-    .match(/DW([01])\.([A-Za-z0-9_-]+)/);
+  // as pasted first, in case other words follow it; then with the line breaks some mail apps add taken out
+  const T = String(text || '');
+  return (await openCode(T)) || (await openCode(T.replace(/\s+/g, '')));
+}
+async function openCode(text) {
+  const m = text.match(/DW([01])\.([A-Za-z0-9_-]+)/);
   if (!m) return null;
   try {
     let u = b64.from(m[2]);
@@ -276,7 +282,12 @@ function moveSheet() {
   G.onclick = async () => {
     const o = await readProgress($('mvT').value);
     if (!o) return ($('frE').textContent = 'That is not a full progress code. Copy it again and paste all of it.');
+    // a round waiting on this phone stays waiting
+    const { run, trn, tru } = save;
     takeCloud(o, false);
+    save.run ||= run;
+    save.trn ||= trn;
+    save.tru ||= tru;
     saveGame();
     closeFriends();
     hubScreen('rewards');

@@ -1197,7 +1197,7 @@ const HARVEST = ({ sm, mix, noi, fbm, hsh }) => {
       box(9.6, 0.3, 3.6, x - 0.6, y0 + 4, z + 7.4, RF);
       add(cyl(0.5, 0.6, 5, 6), TR, x - 7, y0 + 14.5, z - 2, 0, 0, 0.08);
       solids.push(
-        { k: 'house', x, z, c: 1, s: 0, a: 9.4, b: 7, y0, e: 9, r: 6.5 },
+        { k: 'haunt', x, z, c: 1, s: 0, a: 9.4, b: 7, y0, e: 9, r: 6.5 },
         { k: 'silo', x: x + 7.5, z: z + 3.4, a: 3.6, y0, e: 22 },
       );
     }

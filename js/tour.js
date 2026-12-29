@@ -285,10 +285,21 @@ function eventHole(j, k) {
   sizeCup();
   if (!k) return intro();
   const o = k.H;
-  Object.assign(hole, { n: o.n, putts: o.putts, fir: o.fir, gir: o.gir, long: o.long, sand: o.sand, rk: o.rk });
+  Object.assign(hole, {
+    n: o.n,
+    putts: o.putts,
+    fir: o.fir,
+    gir: o.gir,
+    long: o.long,
+    sand: o.sand,
+    rk: o.rk,
+    corn: o.corn,
+    skate: o.skate,
+  });
   ball.p.fromArray(k.b);
   ball.lie = W.lie(ball.p.x, ball.p.z);
   setup();
+  if (k.in) backInCup();
 }
 function resumeEvent() {
   const q = save.trn;

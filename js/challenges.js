@@ -254,11 +254,11 @@ function dailyDone(v) {
     v = round.sc.reduce((a, b) => a + b, 0);
   }
   const o = save.day && save.day.d == p.D ? save.day : { d: p.D, best: null, n: 0 },
-    first = v != null && o.best == null,
+    first = v != null && o.best == null && (K.last | 0) < p.D,
     top = v != null && (o.best == null || v < o.best),
     was = o.best;
   save.day = { d: p.D, best: top ? v : o.best, n: o.n + 1 };
-  if (first && (K.last | 0) < p.D) {
+  if (first) {
     K.days = (K.days | 0) + 1;
     K.str = K.last == p.D - 1 ? (K.str | 0) + 1 : 1;
     K.strB = Math.max(K.strB | 0, K.str);
@@ -376,10 +376,21 @@ function challengeHole(j, k) {
   sizeCup();
   if (k) {
     const o = k.H;
-    Object.assign(hole, { n: o.n, putts: o.putts, fir: o.fir, gir: o.gir, long: o.long, sand: o.sand, rk: o.rk });
+    Object.assign(hole, {
+      n: o.n,
+      putts: o.putts,
+      fir: o.fir,
+      gir: o.gir,
+      long: o.long,
+      sand: o.sand,
+      rk: o.rk,
+      corn: o.corn,
+      skate: o.skate,
+    });
     ball.p.fromArray(k.b);
     ball.lie = W.lie(ball.p.x, ball.p.z);
-    return setup();
+    setup();
+    return k.in && backInCup();
   }
   if (c.k == 'round') intro();
   else if (c.k == 'putts') {
@@ -607,7 +618,7 @@ function trailScreen(at) {
     X = [50, 76, 64, 30, 22, 46, 74, 50];
   $('tN').textContent = `${N} of ${CHALLENGES.length * 3} stars`;
   const nxt = TRAIL_ORDER.find(i => stretchOpen(stretchOf(i)) && !save.ch[i]) ?? -1;
-  $('tL').innerHTML = [0, 1, 2]
+  $('tL').innerHTML = [0, 1, 2, 3]
     .map(p => {
       const op = stretchOpen(p),
         st_ = p == 3 ? ['h2', 'h6', 'h1'] : p == 2 ? ['s0', 's6', 's3'] : ['f0', 'f3', 'f1'],

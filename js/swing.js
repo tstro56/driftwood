@@ -176,7 +176,8 @@ function stepSwing(dt) {
     }
     swing.l *= 1 - dt * 5;
   }
-  WHOOSH.set(Math.abs(swing.hv), swing.ease ? 0 : 1);
+  // silent on the way back, a soft rush of air on the way down
+  WHOOSH.set(Math.max(0, -swing.hv), swing.ease ? 0 : 1);
   if (swing.ease && Math.abs(swing.h) < 0.012 && Math.abs(swing.hv) < 0.25) swingOver();
 }
 // ===== putting: a slingshot. Pull back for distance, slide sideways to fine tune, let go =====
