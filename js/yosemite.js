@@ -138,7 +138,7 @@ const YOSEMITE = ({ sm, mix, noi, hsh }) => {
       par: 3,
       t: [
         [1190, 1120],
-        [1150, 1060],
+        [1146, 1073],
         [1110, 1010],
       ],
       time: ['Morning calm', 24, 94],
@@ -160,7 +160,7 @@ const YOSEMITE = ({ sm, mix, noi, hsh }) => {
       par: 3,
       t: [
         [622, 1521],
-        [700, 1522],
+        [714, 1530],
         [770, 1512],
       ],
       time: ['Late morning', 48, 128],
@@ -170,9 +170,9 @@ const YOSEMITE = ({ sm, mix, noi, hsh }) => {
       name: 'Little Dam',
       par: 3,
       t: [
-        [1064, 1452],
-        [1081, 1452],
-        [1098, 1452],
+        [1060, 1459],
+        [1075, 1460],
+        [1090, 1461],
       ],
       time: ['Noon in the foothills', 58, 165],
       bird: 1,
@@ -235,6 +235,42 @@ const YOSEMITE = ({ sm, mix, noi, hsh }) => {
       bird: 4,
     },
   ];
+  // tees close together share one level tee box. Each group is a list of map points with the height they are cut to
+  const TEE_BOX = [];
+  LIST.forEach(q => {
+    const T = q.t.map(p => [p[0] * K, p[1] * K]);
+    let g = [T[0]];
+    TEE_BOX.push(g);
+    for (let i = 1; i < 3; i++) {
+      if (Math.hypot(T[i][0] - T[i - 1][0], T[i][1] - T[i - 1][1]) < 11.5) g.push(T[i]);
+      else TEE_BOX.push((g = [T[i]]));
+    }
+  });
+  const toTees = (g, X, Y) => (g.length > 1 ? line(g, X, Y, 1e9) : Math.hypot(X - g[0][0], Y - g[0][1]));
+  // cart paths go round the tee boxes, never through them
+  const PATH = YLP.path.map(P => {
+    const o = [];
+    P.forEach((p, i) => {
+      const b = P[i + 1] || p,
+        n = Math.max(1, Math.ceil(Math.hypot(b[0] - p[0], b[1] - p[1]) / 2.5));
+      for (let k = 0; k < (P[i + 1] ? n : 1); k++) o.push([mix(p[0], b[0], k / n), mix(p[1], b[1], k / n)]);
+    });
+    for (let k = 0; k < 40; k++)
+      for (const p of o)
+        for (const g of TEE_BOX) {
+          const s = toTees(g, ...p);
+          if (s > 8.4) continue;
+          const e = 0.2,
+            gx = toTees(g, p[0] + e, p[1]) - toTees(g, p[0] - e, p[1]),
+            gy = toTees(g, p[0], p[1] + e) - toTees(g, p[0], p[1] - e),
+            l = Math.hypot(gx, gy) || 1;
+          p[0] += (gx / l) * Math.min(1, 8.5 - s);
+          p[1] += (gy / l) * Math.min(1, 8.5 - s);
+        }
+    for (let k = 0; k < 4; k++)
+      for (let i = 1; i < o.length - 1; i++) for (const a of [0, 1]) o[i][a] = (o[i - 1][a] + 2 * o[i][a] + o[i + 1][a]) / 4;
+    return o;
+  });
   const HOLES = [],
     MOOD = [];
   // ground, ground, leaf litter, rough, fairway, fairway, green, sand, granite, granite in shade, deep water, light water
@@ -346,6 +382,22 @@ const YOSEMITE = ({ sm, mix, noi, hsh }) => {
               h = mix(h, e.h + (h - e.h) * e.k, sm(10, 0.4, s));
             }
           }
+        // the tee boxes: dead level, with a soft bank down to the ground around them
+        {
+          let near = 1e9,
+            sum = 0,
+            w = 0;
+          for (const g of TEE_BOX) {
+            const s = Math.max(0, toTees(g, X, Y) - 6.8);
+            if (s > 9) continue;
+            if (g.h == null) g.h = g.reduce((a, p) => a + ground(...p), 0) / g.length + 0.2;
+            const k = 1 / (s * s + 1e-4);
+            near = Math.min(near, s);
+            sum += g.h * k;
+            w += k;
+          }
+          if (w) h = mix(sum / w, h, sm(0, 9, near));
+        }
         if (c.r < 5) h = c.r < 0 ? mix(WL - 0.05, WL - 2.6, sm(0, -6, c.r)) : Math.max(h, WL + 0.06 + c.r * 0.09);
         return h;
       },
@@ -353,7 +405,7 @@ const YOSEMITE = ({ sm, mix, noi, hsh }) => {
         const [X, Y] = back(x, d);
         let m = 99;
         for (const q of YLP.road) m = Math.min(m, line(q.slice(1), X, Y, 99) - q[0] / 2);
-        for (const P of YLP.path) m = Math.min(m, line(P, X, Y, 99) - 1.4);
+        for (const P of PATH) m = Math.min(m, line(P, X, Y, 99) - 1.4);
         for (const P of YLP.park) m = Math.min(m, toShape(shape(P), X, Y, 99));
         return m;
       },
@@ -432,8 +484,9 @@ const YOSEMITE = ({ sm, mix, noi, hsh }) => {
       };
     for (const [X, Y, r, k] of YLP.trees) {
       const p = into([X, Y]),
-        t = Object.values(def.TEES).some(t => Math.abs(p[0] - t[0]) < 6 + r * 0.6 && Math.abs(p[1] - t[1]) < 8 + r * 0.6);
-      if (!t) put(p, r, k);
+        // branches are cut back from the tee boxes
+        room = Math.min(...TEE_BOX.map(g => toTees(g, X, Y))) - 6;
+      if (room > 2.2) put(p, Math.min(r, room), k);
     }
     for (const q of YLP.cyp) {
       const p = into(q);
@@ -486,7 +539,7 @@ const YOSEMITE = ({ sm, mix, noi, hsh }) => {
     x.lineJoin = x.lineCap = 'round';
     x.globalCompositeOperation = 'lighter';
     x.strokeStyle = '#0f0';
-    for (const L of YLP.path) (P(L), (x.lineWidth = 2.6), x.stroke());
+    for (const L of PATH) (P(L), (x.lineWidth = 2.6), x.stroke());
     x.globalCompositeOperation = 'source-over';
     x.fillStyle = x.strokeStyle = '#f00';
     for (const L of YLP.park) (P(L), x.fill());
@@ -641,11 +694,20 @@ const YOSEMITE = ({ sm, mix, noi, hsh }) => {
       const T = def.TEES.black;
       let best = null;
       for (let a = 0; a < 40; a++)
-        for (const R of [9, 12, 15, 19]) {
+        for (const R of [9, 11, 13, 16, 20, 24]) {
           const x = T[0] + Math.cos(a * 0.157) * R,
             d = T[1] + Math.sin(a * 0.157) * R,
             c = sd(x, d);
-          if (Math.abs(x) < 7 || d < T[1] - 6 || d > T[1] + 12 || c.r < 4 || c.g < 3) continue;
+          // clear of every tee, every line of play and every trunk
+          if (c.r < 4 || c.g < 3 || d > T[1] + 14) continue;
+          if (
+            Object.values(def.TEES).some(
+              t => Math.hypot(x - t[0], d - t[1]) < 8.5 || (d > t[1] - 2 && Math.abs(x - t[0]) < 7 + (d - t[1]) * 0.55),
+            )
+          )
+            continue;
+          const [X, Y] = def.real.back(x, d);
+          if (YLP.trees.some(q => Math.hypot(q[0] - X, q[1] - Y) < 2.5 + q[2] * 0.3)) continue;
           const m = Math.abs(road(x, d) - 0.4) + R * 0.05;
           if (!best || m < best[0]) best = [m, x, d];
         }

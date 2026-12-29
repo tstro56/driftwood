@@ -120,16 +120,18 @@ const W = (() => {
     let ch = 1e9;
     for (const p of def.chute) ch = Math.min(ch, poly(p, x, d));
     let h = def.real ? def.real.land(x, d, c, WL) : def.land(x, d, c, Math.min(c.f, c.g, c.r, ch));
-    for (const k in TEES) {
-      const T = TEES[k],
-        q = Math.max(Math.abs(x - T[0]) - 5, Math.abs(d - T[1]) - 6);
-      if (q < 8) h = mix(def.teeY(T[1]) + 0.25, h, sm(0, 8, q));
-    }
-    for (const k in TEES) {
-      const T = TEES[k],
-        q = Math.max(Math.abs(x - T[0]) - 4, Math.abs(d - T[1]) - 5);
-      if (q < 1) h = mix(def.teeY(T[1]) + 0.25, h, sm(0, 1, q));
-    }
+    if (!def.real)
+      for (const k in TEES) {
+        const T = TEES[k],
+          q = Math.max(Math.abs(x - T[0]) - 5, Math.abs(d - T[1]) - 6);
+        if (q < 8) h = mix(def.teeY(T[1]) + 0.25, h, sm(0, 8, q));
+      }
+    if (!def.real)
+      for (const k in TEES) {
+        const T = TEES[k],
+          q = Math.max(Math.abs(x - T[0]) - 4, Math.abs(d - T[1]) - 5);
+        if (q < 1) h = mix(def.teeY(T[1]) + 0.25, h, sm(0, 1, q));
+      }
     if (def.real) {
       if (c.b < 1.5 && c.g > 1) h -= 0.8 * sm(1, -2.4, c.b) - 0.2 * sm(1.5, 0.3, c.b) * sm(-1, 0.3, c.b);
       return h;
@@ -369,7 +371,7 @@ vec3 kf=br(p*1.07+5.,dist,.024),k=br(p,dist,.058),K=br(p.yx*.9+7.,dist,.020),big
 // woodland floor: moss, fern and drifts of fallen leaves
 vec3 c=mix(uPal[0],uPal[1],smoothstep(-.18,.20,big.r+K.r*.3+md.g*.3));c=mix(c,uPal[2],smoothstep(.04,.40,big.g+md.b*.32+K.g*.22)*.62);
 vec3 rgh=mix(uPal[3],mix(uPal[3],uPal[4],.45),smoothstep(-.2,.25,K.r*.6+big.b+md.r*.4));float m=min(s.r,s.g);c=mix(c,rgh,smoothstep(12.4,10.2,m+wob*3.));
-float te=1e3;for(int i=0;i<3;i++)te=min(te,max(abs(p.x-uTee[i].x)-4.,abs(-p.y-uTee[i].y)-5.));c=mix(c,rgh,smoothstep(5.,3.4,te+wob));
+float te=1e3;for(int i=0;i<3;i++){vec2 tq=abs(vec2(p.x,-p.y)-uTee[i]);te=min(te,uReal>.5?length(max(tq-vec2(1.6,2.8),0.))-2.7:max(tq.x-4.,tq.y-5.));}c=mix(c,rgh,smoothstep(5.,3.4,te+wob));
 // mown stripes, bent towards and away from you
 float st=smoothstep(-.30,.30,sin(dot(p,vec2(.86,.5))*.42)+wob*.4);vec3 fw=mix(uPal[4],uPal[5],st*.8+big.r*.5+md.g*.3);c=mix(c,rgh*1.08,smoothstep(2.6,1.7,s.r+wob*.7));c=mix(c,fw,smoothstep(.3,-.3,min(s.r,te)+wob*.6));
 c=mix(c,mix(uPal[4],uPal[3],.35),smoothstep(2.5,1.9,s.g+wob*.4));
@@ -380,7 +382,7 @@ float gm=smoothstep(.12,-.12,s.g+wob*.12);c=mix(c,uPal[6]*(1.+.035*sin(dot(p,vec
 float rk=(1.-smoothstep(.62,.80,vN.y+k.r*.10+uReal*.16))*step(1.,s.b)*step(.6,s.g);
 if(rk>.01){float a=p.x*.8+p.y*.6;vec3 q=br(vec2(vP.y*.5,a),dist,.035),Q=sn(vec2(a*.0010,vP.y*.00022)).rgb-.5;float f=dot(normalize(vN.xz+1e-4),normalize(uSun.xz+1e-4))*.5+.5,led=sn(vec2(a*.00025,vP.y*.0016)).g-.5;
  vec3 rc=mix(uPal[9],uPal[8],smoothstep(.20,.80,f*.45+.28+q.r*.45+Q.r*.7));rc*=1.+br(vec2(vP.y*.6,a*1.3)+2.,dist,.014).r*.42;rc=mix(rc,uPal[9]*.62,smoothstep(.16,.34,Q.g+q.b*.25)*.7);rc=mix(rc,uPal[8]*1.18,smoothstep(.12,.30,led+q.g*.3)*.45);if(uRed>.5)rc=beds(mix(uPal[9],uPal[8],smoothstep(.18,.72,f*.55+.25+q.r*.3+Q.r*.4))*(1.+br(vec2(a*.7,vP.y*1.7),dist,.03).r*.5),vP.y,Q.g*2.4+q.b*.8);c=mix(c,rc,rk);if(uRed<.5)c=mix(c,uPal[3]*.8,rk*smoothstep(.16,.34,Q.b+vN.y*.35-.08+q.b*.2)*.8);}
-if(uReal>.5){vec3 wy=texture2D(tWay,uv).rgb;c=mix(c,vec3(.74,.70,.62)*(1.+k.r*.08),smoothstep(.35,.65,wy.g));c=mix(c,mix(vec3(.49,.46,.42),vec3(.58,.55,.51),smoothstep(-.2,.3,K.r+md.g))*(1.+k.r*.18),smoothstep(.35,.65,wy.r));c=mix(c,vec3(.86,.68,.24),smoothstep(.4,.8,wy.b)*.85);}
+if(uReal>.5){vec3 wy=texture2D(tWay,uv).rgb*smoothstep(.4,1.6,te+wob*.4);c=mix(c,vec3(.74,.70,.62)*(1.+k.r*.08),smoothstep(.35,.65,wy.g));c=mix(c,mix(vec3(.49,.46,.42),vec3(.58,.55,.51),smoothstep(-.2,.3,K.r+md.g))*(1.+k.r*.18),smoothstep(.35,.65,wy.r));c=mix(c,vec3(.86,.68,.24),smoothstep(.4,.8,wy.b)*.85);}
 c=mix(c,uPal[9]*.6,smoothstep(.1,-.5,vP.y-uWL)*(1.-uReal*step(1.5,s.a)));
 // colour wanders a little from stroke to stroke, less on the short grass
 float am=mix(1.,.95,smoothstep(.2,-.2,min(s.r,te)))*(1.-gm*.55);c*=1.+(k.r*.34+kf.r*.26+K.r*.20+md.r*.16)*am;c=mix(c,c*vec3(1.17,1.03,.78),smoothstep(0.,.35,k.g+md.b*.4)*.6*am);c=mix(c,c*vec3(.80,.98,1.10),smoothstep(0.,-.35,k.g+md.b*.4)*.6*am);
