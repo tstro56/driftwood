@@ -58,7 +58,8 @@ function tick(dt, draw = true) {
   if (mode == 'home') {
     if (!homeFly || !homeFly.c || wiping) return;
     homeFly.t += dt;
-    if (homeFly.t > homeFly.d - 0.9) $('still').style.opacity = 1;
+    if (homeFly.t > homeFly.d - 1.1) $('still').style.opacity = 1;
+    else if (!homeFly.shot && $('still').style.opacity != 0) $('still').style.opacity = 0;
     if (homeFly.t > homeFly.d) {
       homeFly.t = 0;
       snapCamera = true;
@@ -67,7 +68,41 @@ function tick(dt, draw = true) {
     hideShot();
     moveCamera(dt);
     W.wave(clock);
-    return W.paint(renderer, camera, Math.min(1, (artHeight + 6) / VH));
+    W.paint(renderer, camera, Math.min(1, (artHeight + 6) / VH));
+    // the opening view is kept as a picture, and the end of each lap fades back to it
+    if (homeFly.shot && homeFly.t < 0.5) {
+      homeFly.shot = 0;
+      const w = Math.min(renderer.domElement.width, 900),
+        c = document.createElement('canvas');
+      c.width = w;
+      c.height = Math.round((w * artHeight) / VW);
+      c.getContext('2d').drawImage(
+        renderer.domElement,
+        0,
+        0,
+        renderer.domElement.width,
+        (renderer.domElement.height * artHeight) / VH,
+        0,
+        0,
+        c.width,
+        c.height,
+      );
+      const n = homeFly;
+      c.toBlob(
+        b => {
+          if (homeFly !== n || !b) return;
+          URL.revokeObjectURL(homeDrift.u);
+          const i = new Image();
+          i.onload = () => {
+            if (homeFly === n && $('still').style.opacity == 0) $('still').style.backgroundImage = `url(${homeDrift.u})`;
+          };
+          setTimeout(() => (i.src = homeDrift.u = URL.createObjectURL(b)), 700);
+        },
+        'image/jpeg',
+        0.86,
+      );
+      $('still').style.opacity = 0;
+    }
   }
   if (mode == 'pause') {
     AMBIENCE.set(true);

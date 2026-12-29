@@ -430,6 +430,7 @@ function eventPanel(title, sub, body, next, red) {
   $('eT').textContent = title;
   $('eS').textContent = sub;
   $('eL').innerHTML = body + gainRows();
+  $('eL').scrollTop = $('end').scrollTop = 0;
   $('eC').classList.remove('coin');
   $('eC').textContent = TOUR.events[round.tour.e].n + ', ' + TOUR.tiers[round.tour.t].n;
   $('eM').innerHTML = '';

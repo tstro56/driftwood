@@ -6,7 +6,7 @@ const TWISTS = {
   gale: ['Gale', '25 mph wind'],
   three: ['Three clubs', '3-wood, 8-iron, putter'],
   cup: ['Big cup', 'Triple-width cup'],
-  fast: ['Fast greens', 'Putts roll 50% further'],
+  fast: ['Fast greens', 'Putts roll 50% farther'],
 };
 const today = () => {
   const d = new Date();
@@ -53,7 +53,7 @@ function dailyPlan(D = today()) {
 }
 const feetText = v => (v < 1 ? `${Math.max(1, Math.round(v * 12))} in` : `${v.toFixed(v < 10 ? 1 : 0)} ft`),
   dailyText = (p, v) =>
-    p.kind == 'pin' ? (v == 0 ? 'Holed it' : feetText(v)) : p.kind == 'putt' ? `${v} putts` : `${v} strokes`;
+    p.kind == 'pin' ? (v == 0 ? 'Holed it' : feetText(v)) : p.kind == 'putt' ? `${v} putts` : `${v} stroke${v == 1 ? '' : 's'}`;
 function startDaily(D) {
   const p = dailyPlan(D),
     r = p.r;
@@ -293,7 +293,7 @@ function dailyDone(v) {
       ? 'That one is lost. Tries are unlimited, so go again.'
       : first
         ? 'First score of the day.'
-        : top
+        : top && was != null
           ? `New best today. You had ${dailyText(p, was).toLowerCase()}.`
           : `Your best today is ${dailyText(p, save.day.best).toLowerCase()}.`;
   $('eL').innerHTML =
@@ -308,6 +308,7 @@ function dailyDone(v) {
   $('again').textContent = 'Try again';
   $('eSl').textContent = 'Challenges';
   $('end').hidden = false;
+  $('eL').scrollTop = $('end').scrollTop = 0;
 }
 
 // ===== the trail: 48 challenges, up to three stars each, every one with its prizes on show =====
@@ -558,6 +559,7 @@ function challengeEnd(v) {
     wonPrizes(won) +
     gainRows() +
     (n < 3 && !save.pt[c.b] ? `<div class="ln"><span>Three stars wins</span><b>${prizeInfo(c.b).n}</b></div>` : '');
+  $('eL').scrollTop = $('end').scrollTop = 0;
   $('eC').classList.toggle('coin', !!up);
   $('eM').innerHTML = '';
   $('eC').textContent = up ? `${40 * up} coins earned. ${starTotal()} stars so far.` : `${starTotal()} stars so far.`;

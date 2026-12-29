@@ -485,6 +485,7 @@ function setup() {
 }
 const tip = t => {
   $('tip').textContent = t;
+  $('tip').classList.toggle('pt', mode == 'aim' && clubIdx == 10);
 };
 // the very first hole teaches itself, one thing at a time: aim, then the swing, then the putt
 let coachStep = 0;

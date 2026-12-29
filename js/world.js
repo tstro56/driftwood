@@ -143,7 +143,7 @@ const W = (() => {
           k < 0
             ? WL - 2.4 * Math.min(1, -c.r / 3)
             : mix(WL + 0.1, h, Math.pow(sm(0, 1, k), 0.6) * (1 - 0.1 * Math.abs(noi(x * 0.3, d * 0.3)) * (1 - k)));
-    } else if (c.r < 9) h = mix(h, WL - 2.4, sm(9, -5, c.r));
+    } else if (c.r < 9) h = mix(h, WL - 2.4, sm(9, -5, c.r) * (c.r > 0 ? sm(0, 7, c.t) : 1)); // the bank leaves a tee box standing
     if (def.stacks)
       for (const k of def.stacks) {
         const q = Math.hypot(x - k[0], d - k[1]) / k[2] + 0.12 * noi(x * 0.4, d * 0.4);
@@ -395,14 +395,14 @@ if(uGrid>.01&&s.g<.3){vec2 o=p-uGo.xy;float a=-dot(o,uGo.zw),b=dot(o,vec2(-uGo.w
 float l=max(1.-smoothstep(.004,.004+fw.x*1.1,e.x),1.-smoothstep(.004,.004+fw.y*1.1,e.y));
 float sl=length(vN.xz)/vN.y;vec3 gc=mix(mix(vec3(.86,1.,.92),vec3(.97,.76,.22),smoothstep(.008,.018,sl)),vec3(.92,.24,.12),smoothstep(.020,.034,sl));
 float in_=smoothstep(uGc.z,uGc.z-uGc.x*.6,abs(b))*smoothstep(-uGc.x*3.2,-uGc.x*2.6,a)*smoothstep(uGc.y,uGc.y-uGc.x*.6,a)*smoothstep(.2,-.2,s.g)*uGrid;c*=1.-.12*in_;c=mix(c,mix(vec3(.86,1.,.92),gc,.6),l*.42*in_);}
-c=zone(c,p);gl_FragColor=vec4(fog(c,vP),0.);}`,
+c=mix(c,zone(c,p),smoothstep(.45,.75,vN.y));gl_FragColor=vec4(fog(c,vP),0.);}`,
   );
   // ---- water
   const watM = mat(
     `varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
     ZONE +
-      `uniform sampler2D tSdf,tShade;uniform vec4 uB;uniform float uSea,uIce,uReal;varying vec3 vP;
-void main(){vec2 p=vP.xz,uv=(p-uB.xy)/uB.zw;float r=texture2D(tSdf,uv).a*31.875-16.,d=distance(vP,cameraPosition);if(uReal>.5&&r>1.4)discard;
+      `uniform sampler2D tSdf,tShade;uniform vec4 uB;uniform float uSea,uIce,uReal,uMap;varying vec3 vP;
+void main(){vec2 p=vP.xz,uv=(p-uB.xy)/uB.zw;float r=texture2D(tSdf,uv).a*31.875-16.,d=distance(vP,cameraPosition);if((uReal>.5||uMap*(1.-uSea)>.5)&&r>1.4)discard;if(uSea+uMap+uReal<.5&&(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.))discard;float r0=r;
 if(uSea>.5&&(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.))r=-16.;vec3 V=normalize(cameraPosition-vP);vec2 w=(sn(p*.00016+uT*.00003).rg-.5)*7.;vec3 k=br(vec2(p.x*.55-uT*.55+w.x,p.y*1.5+w.y),d,.035),q=br(vec2(p.x*.38-uT*.8+w.y,p.y*1.1-w.x+3.),d,.08);
 float F=pow(1.-V.y,3.);vec3 c=mix(uPal[10],uPal[11],smoothstep(-.26,.30,k.r*.8+q.b*.35+F*.4-.12));c=mix(c,mix(uHor,uLit,.3),smoothstep(.06,.34,q.r+k.b*.3+F*.12)*.62);
 c=mix(c,vec3(1.,.985,.93),smoothstep(.24,.36,k.b*.8+q.g*.4)*.75);
@@ -412,6 +412,8 @@ if(uSea>.5){float n=sn(p*.00035).r*6.,sw=sin(dot(p,vec2(.16,.07))+uT*.9+n);c=mix
 float fm=sin(uT*.8+p.x*.35+w.x)*.35;c=mix(c,vec3(.97,.97,.92),smoothstep(-.9,.5,r+k.r*1.8+fm)*.6);
 if(uIce>.5){vec3 a=sn(p*.0016).rgb-.5,b=sn(p*.0061+.3).rgb-.5,e=br(p,d,.05);c=mix(uPal[10],uPal[11],smoothstep(-.24,.26,a.r+b.g*.5+e.r*.3));float ck=smoothstep(.020,.002,abs(a.g+b.r*.34))+smoothstep(.013,.001,abs(a.b+b.b*.4));c=mix(c,vec3(.97,.99,1.),min(1.,ck)*.72);c=mix(c,vec3(.98,.99,1.),smoothstep(-4.5,.4,r+b.r*7.+e.g*2.)*.9);c=mix(c,uLit,smoothstep(.15,.9,F)*.32);}
 c*=mix(uShd,uLit,.78);
+// on the map the land carries on where the hole's own land stops
+if(uMap*uSea>.5&&r0>-1.){vec3 a=br(p,d,.058),e=br(p.yx*.9+7.,d,.020),n1=sn(p*.00011).rgb*.6+sn(p*.00027+.4).rgb*.4-.5,n2=sn(p*.0011).rgb-.5;vec3 l=mix(uPal[0],uPal[1],smoothstep(-.18,.20,n1.r+e.r*.3+n2.g*.3));l=mix(l,uPal[2],smoothstep(.04,.40,n1.g+n2.b*.32+e.g*.22)*.62);l*=(1.+a.r*.34+e.r*.2+n2.r*.16)*mix(uShd,uLit,.72);c=mix(c,l,smoothstep(-1.,.6,r0+a.r));}
 c=zone(c,p);gl_FragColor=vec4(fog(c,vP),0.);}`,
   );
   // ---- sky, ridges and the snow peak
@@ -422,12 +424,15 @@ c=zone(c,p);gl_FragColor=vec4(fog(c,vP),0.);}`,
       `uniform float uCloud;uniform vec4 uPk;uniform vec2 uDisc;uniform float uAur,uMap,uSea;varying vec3 vD;
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return vn(p)*.5+vn(p*2.1+3.)*.27+vn(p*4.3+9.)*.15+vn(p*8.7)*.08;}
-void main(){vec3 d=normalize(vD);float e=d.y,a=atan(d.x,-d.z),fr_=step(abs(a),1.7);if(abs(a)>1.5708)a=sign(a)*(3.14159-abs(a));vec3 k=texture2D(tB,vec2(a*1.1,e*2.6)).rgb-.5,K=texture2D(tB,vec2(a*.45+.2,e*1.1)).rgb-.5;
+vec2 cld(vec2 q){float m=fb(q*2.3+4.)*.35;return vec2(fb(q),fb(q+vec2(.12*sign(uSun.x),.35)))+m;}
+void main(){vec3 d=normalize(vD);float e=d.y,a=atan(d.x,-d.z),a0=a,bk=smoothstep(-.3,.3,abs(a)-1.5708),fr_=step(abs(a),1.7);if(abs(a)>1.5708)a=sign(a)*(3.14159-abs(a));
+// the sky behind you is another stretch of sky, brushed into this one at your shoulders
+vec3 k=mix(texture2D(tB,vec2(a0*1.1,e*2.6)).rgb,texture2D(tB,vec2(a*1.1+.43,e*2.6)).rgb,bk)-.5,K=mix(texture2D(tB,vec2(a0*.45+.2,e*1.1)).rgb,texture2D(tB,vec2(a*.45+.71,e*1.1)).rgb,bk)-.5;
 float g=clamp(e*1.8+k.r*.10+K.r*.12,0.,1.);vec3 c=mix(uHor,uTop,smoothstep(.0,.80,g));c*=1.+K.b*.10;c=mix(c,c*vec3(1.09,1.,.90),smoothstep(0.,.3,k.g)*.5);
 float sd=max(dot(d,uSun),0.);c=mix(c,uLit,smoothstep(.72,1.,sd+k.r*.05)*.45);c=mix(c,vec3(1.,.97,.86),smoothstep(uDisc.x,uDisc.y,sd));if(uPk.w>.5){vec2 g2=vec2(a*24.,e*24.);float st=h2(floor(g2*3.));c+=vec3(1.,.96,.85)*step(.955,st)*smoothstep(.16,.05,length(fract(g2*3.)-.5))*smoothstep(.12,.4,e)*(.55+.45*sin(uT*2.+st*90.));}
 if(uAur>.01)for(int i=0;i<2;i++){float f=float(i),y=e-(.17+f*.16+.07*sin(a*(2.6+f)+uT*.05+f*2.)+.13*(fb(vec2(a*3.+f*7.,uT*.03))-.5)),b=smoothstep(-.012,.03,y)*smoothstep(.36,.02,y)*(.35+.9*fb(vec2(a*34.+f*5.,uT*.16+y*2.)));c+=mix(vec3(.10,.85,.50),vec3(.52,.22,.85),smoothstep(.05,.27,y))*b*uAur*(.85-f*.3);}
 // clouds: lit tops, violet bellies
-vec2 q=vec2(a*2.6+uT*.006,e*6.);float n=fb(q)+fb(q*2.3+4.)*.35+k.r*.12,lo=smoothstep(.01,.10,e)*mix(smoothstep(.66,.30,e),1.,smoothstep(.7,1.,uCloud)),cl=smoothstep(.86-uCloud*.30,.98-uCloud*.30,n)*lo;float up=smoothstep(-.05,.12,fb(q+vec2(.12*sign(uSun.x),.35))+fb(q*2.3+4.)*.35-n+.05+k.b*.14);c=mix(c,mix(mix(mix(uHor,uShd,.55),uTop,uCloud*.35),mix(vec3(1.,.97,.90)*uLit,uHor,uCloud*.3),up),cl*.92);
+vec2 cd=vec2(0.);if(bk<1.)cd=cld(vec2(a0*2.6+uT*.006,e*6.));if(bk>0.)cd=mix(cd,cld(vec2(a*2.6+uT*.006+31.,e*6.)),bk);float n=cd.x+k.r*.12,lo=smoothstep(.01,.10,e)*mix(smoothstep(.66,.30,e),1.,smoothstep(.7,1.,uCloud)),cl=smoothstep(.86-uCloud*.30,.98-uCloud*.30,n)*lo;float up=smoothstep(-.05,.12,cd.y-n+.05+k.b*.14);c=mix(c,mix(mix(mix(uHor,uShd,.55),uTop,uCloud*.35),mix(vec3(1.,.97,.90)*uLit,uHor,uCloud*.3),up),cl*.92);
 // the snow peak
 vec2 r=vec2(cos(a),sin(a));float px=(a-uPk.x)/(uPk.y*1.87),pk=uPk.y*pow(max(0.,1.-abs(px)),1.2)+(fb(vec2(a*15.,2.))-.5)*.034;pk*=step(abs(px),1.);float ax=abs(px)+(vn(vec2(a*60.,3.))-.5)*.03;if(uRed>.5)pk=uPk.y*(max(smoothstep(.56,.50,ax)*(.93+.07*smoothstep(.2,.7,vn(vec2(a*22.,7.)))),smoothstep(.74,.68,ax)*.62)+0.)*step(ax,.74)+0.;if(uRed>.5)pk=max(pk,uPk.y*.46*max(0.,1.-abs(px))*1.5);
 if(e<pk*fr_){vec3 w=texture2D(tB,vec2(a*2.-e*2.6,e*3.4)).rgb-.5;float sw=smoothstep(.075,.115,e+w.r*.09),li=smoothstep(-.09,.09,px*-sign(uSun.x)+w.g*.6);vec3 m=mix(mix(uHor,mix(uPal[9],uShd,.4),.70),mix(mix(uShd,vec3(.72,.82,.95),.65),vec3(1.,.98,.93)*mix(vec3(1.),uLit,.7),li),sw);if(uRed>.5){float l2=smoothstep(-.35,.25,px*-sign(uSun.x)+w.g*.7+(vn(vec2(a*44.,1.))-.5)*.9);m=beds(mix(uPal[9],uPal[8],l2)*mix(uShd,uLit,.35+.5*l2),e*190.,w.r*1.5);m=mix(m,uFogC,.34);c=mix(m,uHor,smoothstep(.07,.0,e)*.6);}else c=mix(m,uHor,smoothstep(.11,.0,e)*.7+uCloud*.10);}
@@ -1140,7 +1145,11 @@ vec3 c=mix(mix(uPal[11],uShd,.25),vec3(.99,.99,.96),smoothstep(-.24,.20,s));c=mi
       G.add(new THREE.Mesh(g, terrM));
     }
     {
-      const g = def.sea ? new THREE.PlaneGeometry(3600, 3600) : new THREE.PlaneGeometry(sw, sh);
+      const g = def.sea
+        ? new THREE.PlaneGeometry(3600, 3600)
+        : def.real
+          ? new THREE.PlaneGeometry(sw, sh)
+          : new THREE.PlaneGeometry(sw * 3, sh * 3);
       g.rotateX(-Math.PI / 2);
       g.translate((B.x0 + B.x1) / 2, WL, (B.z0 + B.z1) / 2);
       G.add(new THREE.Mesh(g, watM));
@@ -1360,7 +1369,7 @@ vec3 c=mix(mix(uPal[11],uShd,.25),vec3(.99,.99,.96),smoothstep(-.24,.20,s));c=mi
         if (x < B.x0 || x > B.x1 || z < B.z0 || z > B.z1) continue;
         const c = sd(x, z);
         if (c.r < -4 || c.r > (def.gorge ? -0.5 : 3) || c.f < 3 || c.g < 4) continue;
-        const s = (0.35 + rnd() * rnd() * 2) * (def.gorge ? 1.7 : 1);
+        const s = (0.35 + rnd() * rnd() * 2) * (def.gorge ? 1.7 : 1) * (c.t < 10 ? 0.25 : 1); // only pebbles beside a tee
         Q.setFromAxisAngle(Y, rnd() * 6);
         M.compose(new THREE.Vector3(x, H(x, z) + 0.05, z), Q, new THREE.Vector3(s, s, s));
         m.setMatrixAt(c_++, M);

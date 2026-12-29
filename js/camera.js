@@ -24,18 +24,15 @@ function moveCamera(dt) {
     camera.clearViewOffset();
   }
   if (mode == 'home') {
-    const u = homeFly.t / homeFly.d,
-      e = 0.03 + 0.94 * u;
-    homeFly.c.getPointAt(e, camTo);
-    homeFly.c.getPointAt(Math.min(1, e + 0.14), lookTo);
-    camTo.y += 3;
-    lookTo.y -= W.def.fly ? 0 : 3;
-    lookTo.lerp(proj.set(hole.pin.x, hole.pin.y + 3, hole.pin.z), W.def.fly ? 0.45 + 0.55 * sm(0.3, 0.8, u) : sm(0.35, 0.95, u));
+    // an even pace, easing away from the tee and settling at the green
+    const u = homeFly.t / homeFly.d;
+    flyAt(homeFly.c, 0.5 * u + 0.5 * u * u * (3 - 2 * u), camTo, lookTo);
     camPos.copy(camTo);
-    if (snapCamera) camLook.copy(lookTo);
-    mapOff = artHeight * 0.56 - VH / 2;
-    fov = (2 * Math.atan((Math.tan(0.5) * VH) / VW) * 57.3) / (VW > VH ? 0.8 : 1);
-    if (VW > VH) fov = 60;
+    camLook.copy(lookTo);
+    // the picture area is a window onto a taller screen: this is its own lens, and what we look at sits just below its middle
+    mapOff = artHeight * 0.59 - VH / 2;
+    fov = 2 * Math.atan((Math.tan(VW > VH ? 0.38 : 0.5) * VH) / artHeight) * 57.3;
+    if (VW > VH) fov /= 0.8;
   } else if (mode == 'replay') {
     camTo.copy(replayNow.c);
     lookTo.copy(replayNow.T);
@@ -63,26 +60,10 @@ function moveCamera(dt) {
     const st_ = lessMotion.matches,
       u = Math.min(1, flyover.t / (st_ ? 2.2 : flyover.d)),
       e = st_ ? 0.12 : u * u * (3 - 2 * u) * 0.5 + u * 0.5;
-    flyover.c.getPoint(e, camTo);
-    flyover.c.getPoint(Math.min(1, e + 0.16), lookTo);
-    lookTo.y -= W.def.fly ? 0 : 5;
-    lookTo.lerp(proj.set(hole.pin.x, hole.pin.y + 1, hole.pin.z), W.def.fly ? 0.45 + 0.55 * sm(0.3, 0.8, u) : sm(0.45, 0.95, u));
-    {
-      const q = st_ ? 0 : 1 - sm(0.02, 0.34, u);
-      if (q) {
-        const L = Math.hypot(hole.pin.x - camTo.x, hole.pin.z - camTo.z) || 1;
-        proj.set(camTo.x + ((hole.pin.x - camTo.x) / L) * 160, camTo.y + 7, camTo.z + ((hole.pin.z - camTo.z) / L) * 160);
-        lookTo.lerp(proj, q);
-      }
-      if (W.def.look && !st_) {
-        const g = W.def.look;
-        proj.set(g[0], g[1], -g[2]);
-        lookTo.lerp(proj, sm(0.28, 0.46, u) * (1 - sm(0.6, 0.8, u)));
-      }
-    }
+    flyAt(flyover.c, e, camTo, lookTo);
     camPos.copy(camTo);
-    if (snapCamera) camLook.copy(lookTo);
-    fov = mix(fov, 58, k);
+    camLook.copy(lookTo);
+    fov = VW > VH ? 58 : 62;
     if (u >= 1 && !wiping) teeUp();
   } else if (mode == 'aim' || mode == 'swing') {
     const pt = clubIdx == 10;
@@ -101,7 +82,7 @@ function moveCamera(dt) {
       fov = mix(fov, 54, k);
     } else {
       const b = pt ? 3.3 : 6.35,
-        h = pt ? 2.0 + Math.min(1.5, pinDist() * 0.07) : 2.62,
+        h = pt ? 2.0 + Math.min(1, pinDist() * 0.07) : 2.62,
         r = pt ? 0.04 : 0.1;
       let bf = b,
         hf_ = h;
@@ -121,11 +102,25 @@ function moveCamera(dt) {
         ball.p.y - (pt ? 2.55 : -0.1) + (pt ? 0 : clamp(((landPos.y - ball.p.y) / Math.max(20, planShot().y)) * 9, -1.6, 1.6)),
         ball.p.z + sz * 10,
       );
-      if (!pt) {
+      if (pt) {
+        // on a long putt the camera rises, and the ball has to stay clear of the club bar
+        const lens = Math.tan((26 * (VW > VH ? 0.8 : 1)) / 57.3),
+          lo = Math.atan(((2 * (barTop() - 44)) / VH - 1) * lens),
+          dn = Math.atan2(camTo.y - ball.p.y, bf) - lo;
+        lookTo.y = Math.min(lookTo.y, camTo.y - Math.tan(dn) * (bf + 10));
+      } else {
         const dn = Math.atan2(camTo.y - ball.p.y, bf) - 0.335;
         if (dn > 0) lookTo.y = Math.min(lookTo.y, camTo.y - Math.tan(dn) * (bf + 10));
       }
-      fov = mix(fov, pt ? 52 : 55, k);
+      // a hoop in the sky belongs in the picture too
+      const hp = hoop && !hoop.arch && !pt;
+      if (hp) {
+        const up = Math.atan2(hoop.c.y + hoop.V * 1.1 - camTo.y, Math.hypot(hoop.c.x - camTo.x, hoop.c.z - camTo.z)),
+          lens = Math.tan((32 * (VW > VH ? 0.8 : 1)) / 57.3),
+          p = Math.min(-0.03, up - Math.atan((1 - (2 * (readTop() + 8)) / VH) * lens));
+        lookTo.y = Math.max(lookTo.y, camTo.y + Math.tan(p) * (bf + 10));
+      }
+      fov = mix(fov, pt ? 52 : hp ? 64 : 55, k);
     }
   } else if (mode == 'done' && dropIn && dropIn.t < 1.25 && !lessMotion.matches) {
     const b = 1.25;
@@ -214,9 +209,13 @@ function moveCamera(dt) {
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
 }
-let topBottom = 0;
+// where the readout ends and the club bar begins, measured once and again when the screen changes
+let topBottom = 0,
+  barAt = 0;
+const readTop = () => topBottom || (topBottom = $('yd').getBoundingClientRect().bottom),
+  barTop = () => barAt || (barAt = $('bar').getBoundingClientRect().top) || VH * 0.87;
 addEventListener('resize', () => {
-  topBottom = 0;
+  topBottom = barAt = 0;
 });
 function placeLabel(el, p, dy) {
   proj.copy(p);
@@ -227,7 +226,7 @@ function placeLabel(el, p, dy) {
       proj.z < 1 &&
       Math.abs(proj.x) < (el == 'pinL' && mode == 'aim' ? 0.8 : 1.05) &&
       Math.abs(proj.y) < 1 &&
-      !(el == 'pinL' && ((1 - proj.y) / 2) * VH < (topBottom || (topBottom = $('yd').getBoundingClientRect().bottom)) + 30);
+      !((el == 'pinL' || el.startsWith('cr')) && ((1 - proj.y) / 2) * VH < readTop() + 30);
   e.style.opacity = v ? 1 : 0;
   if (v)
     e.style.transform = `translate(${(((proj.x + 1) / 2) * VW).toFixed(1)}px,${(((1 - proj.y) / 2) * VH).toFixed(1)}px) translate(-50%,${el == 'zoneL' ? '25%' : '-100%'})`;

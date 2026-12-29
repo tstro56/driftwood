@@ -20,7 +20,7 @@ canvas.addEventListener('pointerdown', e => {
     return;
   }
   if (mode == 'intro') {
-    if (performance.now() - flyover.at > 350) teeUp();
+    if (e.timeStamp - flyover.at > 350) teeUp();
     return;
   }
   if (mode == 'fly' && !press) {

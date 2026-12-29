@@ -90,10 +90,10 @@ const price = () => (save.spins ? SPIN : 0),
   spinMeter = () => `<u class="mt"><i style="width:${clamp((save.coins / SPIN) * 100, 2, 100)}%"></i></u>`,
   spinText = () =>
     !save.spins
-      ? 'Your first club spin is free.'
+      ? 'Your first pull is free.'
       : save.coins >= SPIN
-        ? 'You can afford a spin.'
-        : `${SPIN - save.coins} more for a spin.`,
+        ? 'You can afford a pull.'
+        : `${SPIN - save.coins} more for a pull.`,
   TRADE = [0, 50, 90, 200, 0],
   RARITY = ['Starter', 'Common', 'Rare', 'Epic', 'Tour'],
   COST = [[], [2, 4, 8], [3, 6, 12], [4, 8, 16], []],

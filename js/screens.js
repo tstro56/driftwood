@@ -70,6 +70,8 @@ function homeScreen() {
   $('sndB').classList.toggle('off', !save.snd);
   $('sndB').setAttribute('aria-label', save.snd ? 'Sound is on' : 'Sound is off');
   homeDrift();
+  // a friend's link that came in during a round opens now
+  if (window.oxbow && /^#m=/i.test(location.hash)) openLink();
 }
 const stock = () => Object.keys(KIND).filter(k => k == 'std' || (save.sl[k] | 0) > 0),
   leftText = k => (k == 'std' ? 'Never runs out' : save.sl[k] ? `${save.sl[k]} left` : 'None left');
@@ -84,7 +86,7 @@ function teeOff(ok) {
   if (r && ok !== 1) {
     const n = r.RD.sc.length;
     $('keepT').textContent =
-      `${courseOf(r.RD.key) ? COURSE[courseOf(r.RD.key)] + ', ' : ''}${LOOPS[r.RD.key].n.toLowerCase()}: ${n ? `${n} hole${n == 1 ? '' : 's'} done` : 'you are on the first hole'}. Teeing off now ends that round.`;
+      `${COURSE[courseOf(r.RD.key)]}, ${LOOPS[r.RD.key].n.toLowerCase()}: ${n ? `${n} hole${n == 1 ? '' : 's'} done` : 'you are on the first hole'}. Teeing off now ends that round.`;
     $('keepS').hidden = false;
     return;
   }

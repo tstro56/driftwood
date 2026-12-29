@@ -9,7 +9,7 @@ const FLIP = ({ HOLES, MOOD, mix }) => {
     { n: 'Over the Edge', off: [-3, 3, 9], up: 1 },
     { n: 'Out of the Woods' },
     { n: 'Double or Nothing' },
-    { n: 'Far Shore', off: [0, 8, 16] },
+    { n: 'Far Shore', apron: 5, off: [0, 8, 16] },
     // the climb back up is only a third of the real one, or nothing would get there
     { n: 'Uphill Battle', up: 1, hill: d => 20 + (24 - d) * 0.14 },
     { n: 'Marsh Madness', off: [0, 8, 16] },
@@ -123,7 +123,7 @@ const FLIP = ({ HOLES, MOOD, mix }) => {
       o.FW =
         h.par == 3
           ? [
-              [g[0], g[1] + g[3] + 12, 6],
+              [g[0], g[1] + g[3] + (q.apron || 12), 6],
               [g[0], g[1] + g[3] + 3, 6],
             ]
           : [...F, [mix(end[0], g[0], 0.45), mix(end[1], g[1], 0.45), 10], [g[0], g[1] + g[3] + 8, 9]];

@@ -647,6 +647,8 @@ p {
   text-shadow: 0 3px 14px #0009;
 }
 #intro .big span {
+  display: block;
+  margin-top: 9px;
   font-size: 20px;
   text-shadow: 0 1px 5px #000a;
 }
@@ -3690,7 +3692,7 @@ p {
 }
 /* setting up a round */
 #setS .sheet {
-  max-height: 100%;
+  max-height: calc(100% - var(--st));
   overflow-y: auto;
   padding-bottom: calc(12px + var(--sb));
 }
@@ -3795,8 +3797,8 @@ p {
   text-align: center;
 }
 #setS #numS button {
-  height: 38px;
-  line-height: 37px;
+  height: 44px;
+  line-height: 43px;
 }
 /* the front of the bag */
 .bgp {
@@ -4296,6 +4298,67 @@ p {
 .kit.new .side {
   font: 700 17px/1.2 Jost;
   background: url(img/dab-pale.webp) center/100% 100% no-repeat;
+}
+
+/* ===== fit and finish, checked on every screen size ===== */
+/* nothing slides sideways, however far a picture leans out of its frame */
+.solid {
+  overflow-x: hidden;
+}
+.over .sheet {
+  margin-inline: auto;
+}
+#tuS {
+  max-width: none;
+}
+/* putting advice sits up by the distance, clear of the ball, the putter and the line */
+#tip.pt {
+  bottom: auto;
+  top: calc(116px + var(--st)) !important;
+}
+#intro .sub span:first-child {
+  min-width: 0;
+}
+.clb .act button {
+  white-space: nowrap;
+  font-size: min(22px, 5.2vw);
+}
+#end .go,
+.over .go {
+  white-space: nowrap;
+  font-size: min(33px, 7.5vw);
+}
+@media (max-height: 680px) {
+  #hud.tA #tip {
+    top: calc(76px + var(--st)) !important;
+    padding: 0 24px;
+  }
+  #tip.pt {
+    top: calc(82px + var(--st)) !important;
+    padding: 0 24px;
+  }
+}
+@media (max-width: 350px) {
+  #clubs b {
+    font-size: 24px !important;
+  }
+  .bs .eq {
+    font-size: 15px;
+  }
+}
+.who button {
+  min-width: 40px;
+}
+@media (max-width: 350px) {
+  .prz b {
+    font-size: 16.5px;
+  }
+}
+#intro .sub span:last-child {
+  flex: none;
+}
+.look.big > div {
+  left: 34px;
 }
 
 /* the app's own sheet: how to put it on the Home Screen */

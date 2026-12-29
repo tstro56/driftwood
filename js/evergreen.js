@@ -251,7 +251,7 @@ function EVERGREEN({ sm, mix, noi, fbm }) {
         const up = 24 * sm(110, 530, d);
         let h = 2.3 + up + 1.5 * fbm(x * 0.014, d * 0.014) * sm(-10, 25, Math.min(c.f, c.g)) + 0.55 * noi(x * 0.035, d * 0.035);
         h += sm(24, 110, m) * 14 * (0.7 + 0.6 * noi(x * 0.012, d * 0.012));
-        if (d < 90) h = mix(this.teeY(d) + 0.5 * noi(x * 0.07, d * 0.07), h, sm(15, 36, Math.abs(x - 1)));
+        if (d < 90) h = mix(mix(this.teeY(d) + 0.5 * noi(x * 0.07, d * 0.07), h, sm(15, 36, Math.abs(x - 1))), h, sm(66, 90, d));
         return h;
       },
       trees: 3300,
@@ -337,7 +337,8 @@ function EVERGREEN({ sm, mix, noi, fbm }) {
       land(x, d, c, m) {
         let h = 2.4 + 1.5 * fbm(x * 0.015, d * 0.015) * sm(-10, 25, Math.min(c.f, c.g)) + 0.5 * noi(x * 0.035, d * 0.035);
         h += sm(26, 130, m) * 20 * (0.7 + 0.6 * noi(x * 0.011, d * 0.011));
-        if (d < 104) h = mix(this.teeY(d) + 0.6 * noi(x * 0.07, d * 0.07), h, sm(18, 40, Math.abs(x - 2)));
+        if (d < 104)
+          h = mix(mix(this.teeY(d) + 0.6 * noi(x * 0.07, d * 0.07), h, sm(18, 40, Math.abs(x - 2))), h, sm(80, 104, d));
         return h;
       },
       trees: 1700,
@@ -410,7 +411,7 @@ function EVERGREEN({ sm, mix, noi, fbm }) {
         let h = 1.4 + 1.1 * fbm(x * 0.016, d * 0.016) * sm(-6, 20, Math.min(c.f, c.g)) + 0.5 * noi(x * 0.05, d * 0.05);
         h += sm(14, 120, m) * 52 * (0.62 + 0.6 * noi(x * 0.01, d * 0.01)) * sm(120, 190, d + Math.abs(x) * 0.35);
         h += sm(30, 110, m) * 12;
-        if (d < 42) h = mix(this.teeY(d) + 0.4 * noi(x * 0.08, d * 0.08), h, sm(18, 46, Math.abs(x - 3)));
+        if (d < 42) h = mix(mix(this.teeY(d) + 0.4 * noi(x * 0.08, d * 0.08), h, sm(18, 46, Math.abs(x - 3))), h, sm(18, 42, d));
         return h;
       },
       trees: 1900,
@@ -580,7 +581,7 @@ function EVERGREEN({ sm, mix, noi, fbm }) {
           0.3 * noi(x * 0.05, d * 0.05) +
           0.5 * (1 - sm(-4, 10, c.f));
         h += sm(70, 170, m) * 11 * (0.6 + 0.7 * noi(x * 0.012, d * 0.012));
-        if (d < 66) h = mix(this.teeY(d) + 0.2 * noi(x * 0.08, d * 0.08), h, sm(14, 34, Math.abs(x - 2)));
+        if (d < 66) h = mix(mix(this.teeY(d) + 0.2 * noi(x * 0.08, d * 0.08), h, sm(14, 34, Math.abs(x - 2))), h, sm(42, 66, d));
         return h;
       },
       trees: 800,
@@ -694,7 +695,7 @@ function EVERGREEN({ sm, mix, noi, fbm }) {
       land(x, d, c, m) {
         let h = 7.4 + 1.6 * fbm(x * 0.014, d * 0.014) * sm(-6, 22, Math.min(c.f, c.g)) + 0.6 * noi(x * 0.04, d * 0.04);
         h += sm(24, 120, m) * sm(8, 40, c.r) * 17 * (0.7 + 0.6 * noi(x * 0.012, d * 0.012));
-        if (d < 62) h = mix(this.teeY(d) + 0.4 * noi(x * 0.08, d * 0.08), h, sm(16, 44, Math.abs(x + 13)));
+        if (d < 62) h = mix(mix(this.teeY(d) + 0.4 * noi(x * 0.08, d * 0.08), h, sm(16, 44, Math.abs(x + 13))), h, sm(38, 62, d));
         return h;
       },
       trees: 900,
@@ -779,7 +780,7 @@ function EVERGREEN({ sm, mix, noi, fbm }) {
       land(x, d, c, m) {
         let h = 2.5 + 1.4 * fbm(x * 0.013, d * 0.013) * sm(-10, 25, Math.min(c.f, c.g)) + 0.5 * noi(x * 0.035, d * 0.035);
         h += sm(26, 130, m) * 22 * (0.7 + 0.6 * noi(x * 0.011, d * 0.011));
-        if (d < 94) h = mix(this.teeY(d) + 0.5 * noi(x * 0.07, d * 0.07), h, sm(16, 40, Math.abs(x - 1)));
+        if (d < 94) h = mix(mix(this.teeY(d) + 0.5 * noi(x * 0.07, d * 0.07), h, sm(16, 40, Math.abs(x - 1))), h, sm(70, 94, d));
         const q = Math.max(Math.abs(x - 22) - 24, Math.abs(d - 546) - 14);
         return mix(5.4, h, sm(0, 26, q));
       },

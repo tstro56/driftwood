@@ -80,7 +80,7 @@ const FROST = ({ sm, mix, noi, fbm }) => {
       teeY: d => 3 + 7 * (1 - sm(20, 96, d)),
       land(x, d, c, m) {
         let h = drift(x, d, c) + peaks(x, d, m, 34, 130, 44);
-        if (d < 98) h = teeUp(this, x, d, h, 2);
+        if (d < 98) h = mix(teeUp(this, x, d, h, 2), h, sm(74, 98, d));
         return h;
       },
       trees: 1250,
@@ -183,7 +183,7 @@ const FROST = ({ sm, mix, noi, fbm }) => {
       teeY: d => 3 + 6 * (1 - sm(18, 94, d)),
       land(x, d, c, m) {
         let h = drift(x, d, c, 0.8) + peaks(x, d, m, 36, 140, 38);
-        if (d < 96) h = teeUp(this, x, d, h, 2);
+        if (d < 96) h = mix(teeUp(this, x, d, h, 2), h, sm(72, 96, d));
         return h;
       },
       trees: 1150,
@@ -290,7 +290,7 @@ const FROST = ({ sm, mix, noi, fbm }) => {
       teeY: d => 4 + 6 * (1 - sm(18, 94, d)),
       land(x, d, c, m) {
         let h = drift(x, d, c, 1.2) + 2.4 * sm(180, 320, d) + peaks(x, d, m, 24, 110, 36);
-        if (d < 96) h = teeUp(this, x, d, h, 2);
+        if (d < 96) h = mix(teeUp(this, x, d, h, 2), h, sm(72, 96, d));
         return h;
       },
       trees: 1900,
@@ -332,7 +332,7 @@ const FROST = ({ sm, mix, noi, fbm }) => {
       land(x, d, c, m) {
         const w = Math.pow(Math.abs(Math.sin(x * 0.06 + d * 0.035 + noi(x * 0.02, d * 0.02) * 2)), 1.5);
         let h = drift(x, d, c, 0.7) + 4.6 * w * sm(8, 24, low(c)) * sm(40, 80, d) + peaks(x, d, m, 44, 130, 34);
-        if (d < 78) h = teeUp(this, x, d, h, 2);
+        if (d < 78) h = mix(teeUp(this, x, d, h, 2), h, sm(54, 78, d));
         return h;
       },
       trees: 750,
@@ -439,7 +439,7 @@ const FROST = ({ sm, mix, noi, fbm }) => {
       teeY: d => 3 + 3 * (1 - sm(18, 94, d)),
       land(x, d, c, m) {
         let h = drift(x, d, c) + ramp(d, 130, 330, 0, 17) + peaks(x, d, m, 36, 140, 36);
-        if (d < 96) h = teeUp(this, x, d, h, 2);
+        if (d < 96) h = mix(teeUp(this, x, d, h, 2), h, sm(72, 96, d));
         return h;
       },
       trees: 1000,
@@ -489,7 +489,7 @@ const FROST = ({ sm, mix, noi, fbm }) => {
       teeY: d => 3 + 8 * (1 - sm(18, 98, d)),
       land(x, d, c, m) {
         let h = drift(x, d, c, 0.9) + peaks(x, d, m, 40, 150, 40);
-        if (d < 100) h = teeUp(this, x, d, h, 1);
+        if (d < 100) h = mix(teeUp(this, x, d, h, 1), h, sm(76, 100, d));
         const q = Math.max(Math.abs(x - 8) - 26, Math.abs(d - 540) - 14);
         return mix(7, h, sm(0, 24, q));
       },

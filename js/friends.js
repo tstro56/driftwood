@@ -129,9 +129,12 @@ const foesOf = m => (m ? m.p || [{ nm: m.nm, s: m.s }] : []),
   names = L => (L.length > 1 ? `${L.slice(0, -1).join(', ')} and ${L[L.length - 1]}` : L[0]),
   matchId = m => `${MATCH_KEYS.indexOf(m.key)}.${m.sd}`,
   shots = n => `${n} shot${n == 1 ? '' : 's'}`;
+// two friends can share a name: the second one goes on the code as Sam 2
+const baseName = s => cleanName(s).replace(/ \d$/, '');
 function startMatch(m) {
   const bk = (save.sl[save.bk] | 0) > 0 ? save.bk : 'std';
-  round = { all: true, key: m.key, list: LOOPS[m.key].h, sc: [], bk, sd: m.sd, dif: m.dif, tee: m.tee, mt: { p: foesOf(m) } };
+  round = { all: true, key: m.key, list: LOOPS[m.key].h, sc: [], bk, sd: m.sd, dif: m.dif, tee: m.tee };
+  if (foesOf(m).length) round.mt = { p: foesOf(m) };
   teeHole(round.list[0]);
 }
 
@@ -241,11 +244,14 @@ function friendButton() {
 const sameName = (a, b) => cleanName(a).toLowerCase() == cleanName(b).toLowerCase(),
   myMatch = (nm = save.nick) => {
     // a full code drops its highest score to make room
-    const F = foesOf(round.mt)
-      .filter(q => !sameName(q.nm, nm))
-      .sort((a, b) => total(a) - total(b))
-      .slice(0, MATCH_MAX - 1);
-    return { key: round.key, sd: round.sd, tee: round.tee, dif: round.dif, p: [...F, { nm, s: round.sc }] };
+    const F = [...foesOf(round.mt)].sort((a, b) => total(a) - total(b)).slice(0, MATCH_MAX - 1);
+    return {
+      key: round.key,
+      sd: round.sd,
+      tee: round.tee,
+      dif: round.dif,
+      p: [...F, { nm: F.some(q => sameName(q.nm, nm)) ? cleanName(nm).slice(0, 10) + ' 2' : nm, s: round.sc }],
+    };
   },
   myEvent = (nm = save.nick) => ({ ...round.tour, s: myScores(), nm });
 async function sendText(text, url, done) {
@@ -343,7 +349,11 @@ function friendsSheet(view, m) {
   } else if (view == 'match') {
     const id = matchId(m),
       h = LOOPS[m.key].h,
-      my = save.rec['*|' + id] != null ? m.p.findIndex(q => sameName(q.nm, save.nick)) : -1,
+      rec = save.rec['*|' + id],
+      like = q => rec != null && sameName(baseName(q.nm), baseName(save.nick) || 'Your friend'),
+      own = m.p.length == 1 && like(m.p[0]) && total(m.p[0]) == rec, // the code you sent yourself
+      exact = m.p.findIndex(q => like(q) && total(q) == rec),
+      my = m.p.length < 2 ? -1 : exact >= 0 ? exact : m.p.findIndex(like),
       F = m.p.filter((q, i) => i != my),
       best = Math.min(...F.map(total));
     // it has come back with new scores on it: settle up, and keep the scores that count
@@ -360,6 +370,9 @@ function friendsSheet(view, m) {
           ? 'All square'
           : `${F.find(q => total(q) == best).nm} beat you`;
       L.innerHTML = `<p><b>${whichHoles(m.key)}.</b> ${TEE[m.tee].n} tees, ${DIFF[m.dif].n}.</p>${matchBoard([{ me: 1, s: mine.s }, ...F], h.length, h)}<p>${F.map(q => headToHead(q.nm)).join(' ')}</p>`;
+    } else if (own) {
+      H.textContent = 'This is your own code';
+      L.innerHTML = `<p><b>${whichHoles(m.key)}.</b> You shot ${rec}. Send it to a friend, and their score comes back to you on the same code.</p>`;
     } else {
       H.textContent = F.length > 1 ? `Play ${F.length} friends` : `Play ${F[0].nm}`;
       L.innerHTML =
@@ -367,7 +380,7 @@ function friendsSheet(view, m) {
         (F.length > 1 ? matchBoard(F, h.length, h) : `<p><b>${F[0].nm} shot ${best}, ${vsPar(best - parOf(h))}.</b></p>`) +
         `<p>${TEE[m.tee].n} tees, ${DIFF[m.dif].n}. You get the same pins and the same wind.</p>`;
     }
-    G.textContent = my >= 0 ? 'Play it again' : 'Tee off';
+    G.textContent = my >= 0 || own ? 'Play it again' : 'Tee off';
     G.onclick = () => {
       if (roundGoing() && G.textContent != 'End it and tee off') {
         $('frE').textContent = 'You have a round going. This ends it.';
@@ -376,7 +389,7 @@ function friendsSheet(view, m) {
       }
       SND.tick();
       closeFriends();
-      wipeTo(() => startMatch({ ...m, p: F }));
+      wipeTo(() => startMatch({ ...m, p: own ? [] : F }));
     };
   } else {
     const R_ = friendRecords();
@@ -414,12 +427,16 @@ $('eFr').onclick = () => {
 };
 // opened from a friend's link
 function openLink() {
-  const m = /^#m=/i.test(location.hash) && readMatch(location.hash);
-  if (!m) return false;
+  if (!/^#m=/i.test(location.hash)) return false;
+  const m = readMatch(location.hash);
   try {
     history.replaceState(null, '', location.pathname);
   } catch (e) {}
-  friendsSheet('match', m);
+  if (m) friendsSheet('match', m);
+  else {
+    friendsSheet();
+    $('frE').textContent = 'That link lost part of its code. Ask for it again, or paste the code here.';
+  }
   return true;
 }
 

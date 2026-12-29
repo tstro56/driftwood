@@ -610,8 +610,8 @@ function inWater() {
   shot.pen += loseBall();
   splash();
   msg(go ? 'Into the gorge' : W.def.sea ? 'Lost to the sea' : 'Splash', 2000);
-  if (eventKind() == 'pin') return afterShot(() => shotDone(), 900);
   ball.st = 'wet';
+  if (eventKind() == 'pin') return afterShot(() => shotDone(), 900);
   const q = dropAt();
   hole.alt = q.p.distanceTo(shot.from) > 2 ? { b: shot.from.toArray(), lie: shot.lie } : null;
   savePenalty(q);

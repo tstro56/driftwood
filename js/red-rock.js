@@ -77,7 +77,7 @@ const DESERT = ({ sm, mix, noi, fbm }) => {
       land(x, d, c, m) {
         let h = 2.6 + 1.2 * fbm(x * 0.014, d * 0.014) * sm(-10, 25, low(c)) + 0.45 * noi(x * 0.04, d * 0.04);
         h += mesa(x, d, m, 34, 120, 46) * sm(9, 36, c.b);
-        if (d < 96) h = teeUp(this, x, d, h, 2);
+        if (d < 96) h = mix(teeUp(this, x, d, h, 2), h, sm(72, 96, d));
         return h;
       },
       trees: 900,
@@ -225,7 +225,7 @@ const DESERT = ({ sm, mix, noi, fbm }) => {
       land(x, d, c, m) {
         let h = 7.4 + 1.4 * fbm(x * 0.014, d * 0.014) * sm(-6, 22, low(c)) + 0.5 * noi(x * 0.04, d * 0.04);
         h += mesa(x, d, m, 34, 120, 50) * sm(6, 44, c.r);
-        if (d < 70) h = teeUp(this, x, d, h, 1, 16, 40);
+        if (d < 70) h = mix(teeUp(this, x, d, h, 1, 16, 40), h, sm(46, 70, d));
         return h;
       },
       trees: 800,
@@ -285,7 +285,7 @@ const DESERT = ({ sm, mix, noi, fbm }) => {
         const e = Math.hypot(x + 5, (d - 206) * 1.4);
         h += mesa(x, d, Math.min(m, Math.abs(x + 4) < 70 && d < 310 ? m * 0.35 : m), 34, 120, 52);
         h += 3 * sm(44, 24, e) * (1 - sm(14, 6, Math.abs(x + 5)));
-        if (d < 100) h = teeUp(this, x, d, h, 1);
+        if (d < 100) h = mix(teeUp(this, x, d, h, 1), h, sm(76, 100, d));
         return h;
       },
       trees: 760,
@@ -347,7 +347,7 @@ const DESERT = ({ sm, mix, noi, fbm }) => {
           dune(x, d) * 5.5 * sm(10, 60, m) +
           0.3 * noi(x * 0.06, d * 0.06);
         h += mesa(x, d, m, 80, 170, 60);
-        if (d < 66) h = teeUp(this, x, d, h, 1);
+        if (d < 66) h = mix(teeUp(this, x, d, h, 1), h, sm(42, 66, d));
         return h;
       },
       trees: 330,
@@ -420,7 +420,7 @@ const DESERT = ({ sm, mix, noi, fbm }) => {
         h += t * (1 - sm(11, 18, c.g + w));
         const rx = x - (30 + (d - 296) * 0.14);
         h = Math.max(h, mix(3, 12.4, sm(290, 340, d)) * (1 - sm(11, 18, Math.abs(rx))) * (d < 352 ? 1 : 0));
-        if (d < 92) h = teeUp(this, x, d, h, 2);
+        if (d < 92) h = mix(teeUp(this, x, d, h, 2), h, sm(68, 92, d));
         return h;
       },
       trees: 820,
@@ -494,7 +494,7 @@ const DESERT = ({ sm, mix, noi, fbm }) => {
         let h = 2.2 + 0.9 * fbm(x * 0.016, d * 0.016) * sm(-10, 20, low(c)) + 0.4 * noi(x * 0.05, d * 0.05);
         const n = noi(x * 0.05, d * 0.05);
         h += ter(sm(9, 40, m + 7 * n) * (40 + 16 * noi(x * 0.018, d * 0.018)), 10);
-        if (d < 90) h = teeUp(this, x, d, h, 0, 15, 24);
+        if (d < 90) h = mix(teeUp(this, x, d, h, 0, 15, 24), h, sm(66, 90, d));
         return h;
       },
       trees: 330,
@@ -567,7 +567,7 @@ const DESERT = ({ sm, mix, noi, fbm }) => {
       land(x, d, c, m) {
         let h = 7.6 + 1.2 * fbm(x * 0.016, d * 0.016) * sm(-6, 20, low(c)) + 0.5 * noi(x * 0.05, d * 0.05);
         h += mesa(x, d, m, 42, 130, 46) * sm(6, 40, c.r) * (d > 120 && d < 300 && x < 60 ? 0.25 : 1);
-        if (d < 62) h = teeUp(this, x, d, h, -2, 18, 44);
+        if (d < 62) h = mix(teeUp(this, x, d, h, -2, 18, 44), h, sm(38, 62, d));
         return h;
       },
       trees: 560,
@@ -639,7 +639,7 @@ const DESERT = ({ sm, mix, noi, fbm }) => {
       land(x, d, c, m) {
         let h = 2.8 + 1.3 * fbm(x * 0.013, d * 0.013) * sm(-10, 25, low(c)) + 0.5 * noi(x * 0.04, d * 0.04);
         h += mesa(x, d, m, 40, 130, 50) * sm(9, 36, c.b);
-        if (d < 94) h = teeUp(this, x, d, h, 1);
+        if (d < 94) h = mix(teeUp(this, x, d, h, 1), h, sm(70, 94, d));
         const q = Math.max(Math.abs(x + 34) - 30, Math.abs(d - 536) - 18);
         return mix(6.2, h, sm(0, 24, q));
       },

@@ -429,7 +429,14 @@ function saveGame() {
 function newerSave() {
   try {
     const o = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (!goodSave(o) || !(o.rev > save.rev) || mode != 'home') return;
+    if (!goodSave(o) || !(o.rev > save.rev)) return;
+    // mid round, keep the round in hand and take in what the other tab won
+    if (mode != 'home') {
+      const r = o.rev;
+      takeCloud(o, true);
+      save.rev = Math.max(save.rev, r) + 1;
+      return keepLocal();
+    }
     save = mendSave(openSave(o));
     lastCounts = countables(save);
     applyLooks();

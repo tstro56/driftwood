@@ -156,7 +156,7 @@ $('next').onclick = () => {
   }
 };
 // ===== rounds: all three holes with a card, or any single hole =====
-const vsPar = d => (d == 0 ? 'even par' : d > 0 ? `+${d}` : `${d}`);
+const vsPar = d => (d == 0 ? 'even par' : d > 0 ? `+${d}` : `−${-d}`);
 // a broadcast wipe: cover the screen, change what is under it, uncover
 let wiping = false;
 function wipeTo(f, soft) {
@@ -203,24 +203,164 @@ function wipeTo(f, soft) {
     190,
   );
 }
-// the flyover: from the tee along the hole to the pin, with the hole's name on a lower third
+// the flyover: a slow crane shot from behind the tee, over the fairway, to a view of the green. It is worked out ahead of time:
+// where the camera is, and which way it faces, at 90 steps. It stays above the ground, the trees and the buildings, and everything
+// is smoothed, so it never dips, jerks or points at the sky
 let flyover = null;
+const FLY_N = 90;
+function smoothOver(a, r) {
+  // a bell-shaped average over r steps each way; past the ends the line carries on as it was going
+  const n = a.length,
+    at = i => (i < 0 ? 2 * a[0] - a[Math.min(n - 1, -i)] : i >= n ? 2 * a[n - 1] - a[Math.max(0, 2 * n - 2 - i)] : a[i]);
+  return a.map((_, i) => {
+    let s = 0,
+      w = 0;
+    for (let k = -r; k <= r; k++) {
+      const q = Math.exp((-4.5 * k * k) / (r * r));
+      s += at(i + k) * q;
+      w += q;
+    }
+    return s / w;
+  });
+}
 function flyPath() {
   const t = W.TEES[hole.tee],
-    D = W.def,
-    P = [];
-  if (D.fly) for (const q of D.fly) P.push(new V3(q[0], q[2], -q[1]));
-  else {
-    const up = (x, d, h) => new V3(x, Math.max(W.hAt(x, -d), D.dry ? hole.pin.y - 1 : -99) + h, -d);
-    P.push(up(t[0], t[1] - 16, 9));
-    for (const q of D.FW)
-      if (q[1] > t[1] + 70 && Math.hypot(q[0] - W.GREEN[0], q[1] - W.GREEN[1]) > 48) P.push(up(q[0], q[1], 20));
-    const g = W.GREEN,
-      l = P[P.length - 1],
-      a = Math.atan2(g[0] - l.x, g[1] + l.z);
-    P.push(up(g[0] - Math.sin(a) * 36, g[1] - Math.cos(a) * 36, 11));
+    pin = hole.pin,
+    // the line of play: tee, the turns of the fairway, the flag
+    L = [
+      [t[0], t[1]],
+      ...W.FW.filter(q => Math.hypot(q[0] - t[0], q[1] - t[1]) > 60 && Math.hypot(q[0] - pin.x, q[1] + pin.z) > 60),
+      [pin.x, -pin.z],
+    ];
+  const a0 = Math.atan2(L[1][0] - L[0][0], L[1][1] - L[0][1]);
+  L.unshift([t[0] - Math.sin(a0) * 34, t[1] - Math.cos(a0) * 34]);
+  const p = new V3(),
+    line = new THREE.CatmullRomCurve3(
+      L.map(q => new V3(q[0], 0, q[1])),
+      false,
+      'centripetal',
+    ),
+    len = line.getLength(),
+    // it stops short, with the whole green in the picture
+    end = (() => {
+      let v = Math.max(0.3, 1 - 66 / len);
+      // with a covered bridge in front of the green, the last look is through it
+      for (const o of W.solids)
+        if (o.k == 'bridge')
+          for (let u = 0.55; u < 1; u += 0.02) {
+            line.getPointAt(u, p);
+            if (Math.hypot(o.x - p.x, -o.z - p.z) < 105) {
+              v = Math.min(v, u);
+              break;
+            }
+          }
+      return v;
+    })(),
+    X = [],
+    D = [],
+    Y = [],
+    yaw = [],
+    pitch = [],
+    low = Math.min(W.hAt(t[0], -t[1]), pin.y);
+  for (let i = 0; i < FLY_N; i++) {
+    line.getPointAt((i / (FLY_N - 1)) * end, p);
+    X.push(p.x);
+    D.push(p.z);
   }
-  return new THREE.CatmullRomCurve3(P, false, 'centripetal');
+  // round a covered bridge rather than over its roof
+  const side = X.map((x, i) => {
+    let v = 0;
+    const k = Math.min(FLY_N - 2, i),
+      l = Math.hypot(X[k + 1] - X[k], D[k + 1] - D[k]) || 1,
+      ux = (X[k + 1] - X[k]) / l,
+      ud = (D[k + 1] - D[k]) / l;
+    for (const o of W.solids) {
+      const qx = o.x - x,
+        qd = -o.z - D[i],
+        f = qx * ux + qd * ud,
+        s = qx * ud - qd * ux,
+        r = Math.max(o.a, o.b || 0) + 14;
+      if (o.k != 'bridge' || f < -r || f > r + 34 || Math.abs(s) > r) continue;
+      const w = (s > 0 ? -1 : 1) * (r - Math.abs(s));
+      if (Math.abs(w) > Math.abs(v)) v = w;
+    }
+    return [ud * v, -ux * v];
+  });
+  const off = [0, 1].map(k =>
+    smoothOver(
+      side.map(q => q[k]),
+      16,
+    ),
+  );
+  for (let i = 0; i < FLY_N; i++) {
+    X[i] += off[0][i];
+    D[i] += off[1][i];
+  }
+  const sx = smoothOver(X, 9),
+    sd = smoothOver(D, 9),
+    aim_ = [];
+  for (let i = 0; i < FLY_N; i++) {
+    const u = i / (FLY_N - 1);
+    line.getPointAt(Math.min(1, u * end + Math.min(0.5, 120 / len)), p);
+    aim_.push([mix(p.x, pin.x, sm(0.5, 0.95, u)), mix(p.z, -pin.z, sm(0.5, 0.95, u))]);
+  }
+  const B = W.B,
+    ground = (x, d) => Math.max(low, W.top(clamp(x, B.x0 + 1, B.x1 - 1), -clamp(d, -B.z1 + 1, -B.z0 - 1)));
+  for (let i = 0; i < FLY_N; i++) {
+    const u = i / (FLY_N - 1),
+      x = sx[i],
+      d = sd[i],
+      ax = aim_[i][0] - x,
+      ad = aim_[i][1] - d,
+      far = Math.hypot(ax, ad) || 1,
+      ux = ax / far,
+      ud = ad / far,
+      ty = ground(aim_[i][0], aim_[i][1]);
+    let g = -1e9;
+    for (const f of [-8, 0, 8, 18, 30])
+      for (const s of [-9, 0, 9]) g = Math.max(g, ground(x + ux * f + ud * s, d + ud * f - ux * s) - Math.max(0, f - 8) * 0.12);
+    let y = g + mix(mix(10, 19, sm(0, 0.35, u)), 16, sm(0.6, 1, u));
+    // over anything in the way, and high enough to see past what stands between here and there
+    const over = (ox, oz, r, top, gap = 2.5) => {
+      const qx = ox - x,
+        qd = -oz - d,
+        f = qx * ux + qd * ud,
+        s = Math.abs(qx * ud - qd * ux);
+      if (f < -r - 3 || s > r + 3 || f > Math.min(90, far * 0.8)) return;
+      const k = Math.max(0, f) / far,
+        need = Math.max(f < r + 5 ? top + gap : -1e9, (top - ty * k) / (1 - k));
+      y = Math.max(y, Math.min(need, g + 36));
+    };
+    for (const q of W.trees) if (!q.reed) over(q.x, q.z, q.w ? q.w * 0.5 : Math.max(2, q.r || 2), q.y + q.h);
+    for (const o of W.solids)
+      over(o.x, o.z, Math.max(o.a, o.b || 0) + 1, o.y0 + (o.e || 0) + (o.r || 0), Math.max(o.a, o.b || 0) > 6 ? 13 : 2.5);
+    Y.push(y);
+  }
+  // never climb or drop faster than a gentle ramp, then round it off
+  const step = Math.hypot(sx[1] - sx[0], sd[1] - sd[0]) || 1;
+  for (let i = 1; i < FLY_N; i++) Y[i] = Math.max(Y[i], Y[i - 1] - step * 0.34);
+  for (let i = FLY_N - 2; i >= 0; i--) Y[i] = Math.max(Y[i], Y[i + 1] - step * 0.34);
+  const sy = smoothOver(Y, 10);
+  for (let i = 0; i < FLY_N; i++) {
+    const ax = aim_[i][0] - sx[i],
+      ad = aim_[i][1] - sd[i];
+    let a = Math.atan2(ax, ad);
+    if (i) a = yaw[i - 1] + Math.atan2(Math.sin(a - yaw[i - 1]), Math.cos(a - yaw[i - 1]));
+    yaw.push(a);
+    pitch.push(clamp(Math.atan2(ground(aim_[i][0], aim_[i][1]) - sy[i], Math.hypot(ax, ad)), -0.46, -0.12));
+  }
+  return { len: len * end, x: sx, y: sy, d: sd, yaw: smoothOver(yaw, 14), pitch: smoothOver(pitch, 14) };
+}
+// the camera and the point it faces, u of the way through
+function flyAt(F, u, pos, look) {
+  const q = clamp(u, 0, 1) * (FLY_N - 1),
+    i = Math.min(FLY_N - 2, q | 0),
+    f = q - i,
+    v = k => mix(F[k][i], F[k][i + 1], f),
+    a = v('yaw'),
+    b = v('pitch');
+  pos.set(v('x'), v('y'), -v('d'));
+  look.set(pos.x + Math.sin(a) * 60, pos.y + Math.tan(b) * 60, pos.z - Math.cos(a) * 60);
 }
 // a long word in a hole's name shrinks to fit
 const fitTitle = () => {
@@ -240,7 +380,7 @@ function intro() {
   W.U.uZone.value.w = 0;
   tracePath = [];
   traceGeo.setDrawRange(0, 0);
-  flyover = { c: flyPath(), t: 0, at: performance.now(), d: D.par == 5 ? 6 : D.par == 4 ? 5 : 5.2 };
+  flyover = { c: flyPath(), t: 0, at: performance.now(), d: D.par == 5 ? 6.4 : D.par == 4 ? 5.6 : 5 };
   show('intro');
   requestAnimationFrame(fitTitle);
   $('iN').textContent = holeNum(W.n);
@@ -266,11 +406,22 @@ const teeUp = () => {
 // the title: a slow drift along the first hole of whatever is picked, round and round
 let homeFly = null,
   artHeight = 300;
+// the picture area is measured every time it changes size: a Home Screen app is still settling when it opens
+const measureArt = () => {
+  const h = $('art').getBoundingClientRect().height;
+  if (h < 40) return;
+  // turned or resized: the kept picture is taken again on the next lap
+  if (Math.abs(h - artHeight) > 2 && homeFly && homeFly.c) homeFly.shot = 1;
+  artHeight = h;
+};
+if (window.ResizeObserver) new ResizeObserver(measureArt).observe($('art'));
+addEventListener('resize', measureArt);
 const lessMotion = matchMedia('(prefers-reduced-motion:reduce)');
 function homeDrift() {
-  const h = LOOPS[save.pick] ? LOOPS[save.pick].h[0] : +save.pick,
-    a = $('art').getBoundingClientRect();
-  artHeight = a.height;
+  // a round left waiting shows the hole it waits on
+  const r = save.run,
+    h = r ? (r.next != null ? r.RD.list[r.next] : r.hole) : LOOPS[save.pick] ? LOOPS[save.pick].h[0] : +save.pick;
+  measureArt();
   if (homeFly && homeFly.n == h && W.n == h && !homeFly.wait) return;
   clearTimeout(homeDrift.t);
   const near = W.n == h;
@@ -287,9 +438,9 @@ function homeDrift() {
       W.load(h);
       newHole();
       const c = flyPath();
-      homeFly = { n: h, c, t: 0, d: Math.max(15, c.getLength() / 21) };
+      homeFly = { n: h, c, t: 0, d: clamp(c.len / 15, 13, 26) };
       snapCamera = true;
-      $('still').style.opacity = 0;
+      homeFly.shot = 1;
     },
     near ? 30 : 320,
   );
@@ -690,6 +841,8 @@ function scoreHole() {
   if (top) save.bests = { ...save.bests, [W.n]: n };
   if (rec) save.loops = { ...save.loops, [round.key]: sum };
   save.run = round.all && !last ? { next: round.sc.length, tee: hole.tee, RD: JSON.parse(JSON.stringify(round)) } : null;
+  // who won is kept the moment the last putt drops, even if the app closes right after
+  if (last) matchDone();
   const won = [...pendingWins, ...checkGoals()];
   pendingWins = [];
   saveGame();
@@ -699,7 +852,6 @@ function showResult() {
   if (inEvent()) return eventStep();
   if (eventKind()) return dailyDone(hole.n);
   const { pk, n, par, d, bon, was, top, N, last, sum, rp, pb, rec, m, tot, won, tb } = hole.rec || (hole.rec = scoreHole());
-  if (last) matchDone();
   SND.coin();
   mode = 'end';
   $('hud').hidden = true;
@@ -708,7 +860,7 @@ function showResult() {
   $('eT').textContent = n == 1 ? 'Ace!' : pk ? 'Picked up' : scoreName(d);
   $('eS').textContent = last
     ? `${LOOPS[round.key].n} done in ${sum}, ${vsPar(sum - rp)}${rec ? '. Your best yet!' : `. Your best is ${pb}.`}`
-    : `${n} strokes, ${hole.putts} putt${hole.putts == 1 ? '' : 's'}${hole.long && par > 3 ? `, ${hole.long} yd drive` : ''}${top && was != null ? '. New best!' : tb ? `. Best yet from ${TEE[hole.tee].n.toLowerCase()} on ${DIFF[hole.dif].n}.` : '.'}`;
+    : `${n} stroke${n == 1 ? '' : 's'}, ${hole.putts} putt${hole.putts == 1 ? '' : 's'}${hole.long && par > 3 ? `, ${hole.long} yd drive` : ''}${top && was != null ? '. New best!' : tb ? `. Best yet from ${TEE[hole.tee].n.toLowerCase()} on ${DIFF[hole.dif].n}.` : '.'}`;
   $('eL').innerHTML =
     (round.all ? scorecard(round.sc.length - 1) : '') +
     matchLine() +
@@ -733,4 +885,5 @@ function showResult() {
           : `Play ${LOOPS[round.key].n.toLowerCase()} again`
         : 'Play it again';
   $('end').hidden = false;
+  $('eL').scrollTop = $('end').scrollTop = 0;
 }

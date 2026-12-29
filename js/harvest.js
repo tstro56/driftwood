@@ -80,7 +80,7 @@ const HARVEST = ({ sm, mix, noi, fbm, hsh }) => {
       teeY: d => 3 + 5 * (1 - sm(16, 92, d)),
       land(x, d, c, m) {
         let h = roll(x, d, c) + hills(x, d, m, 40, 140, 17);
-        if (d < 96) h = teeUp(this, x, d, h, 2);
+        if (d < 96) h = mix(teeUp(this, x, d, h, 2), h, sm(72, 96, d));
         return h;
       },
       trees: 1150,
@@ -147,7 +147,7 @@ const HARVEST = ({ sm, mix, noi, fbm, hsh }) => {
           1.2 * noi(x * 0.014, d * 0.014) * sm(-6, 20, low(c)) +
           0.3 * noi(x * 0.05, d * 0.05) +
           hills(x, d, m, 26, 120, 24);
-        if (d < 50) h = teeUp(this, x, d, h, 3, 16, 42);
+        if (d < 50) h = mix(teeUp(this, x, d, h, 3, 16, 42), h, sm(26, 50, d));
         return h;
       },
       trees: 1100,
@@ -218,7 +218,7 @@ const HARVEST = ({ sm, mix, noi, fbm, hsh }) => {
       teeY: () => 2.9,
       land(x, d, c, m) {
         let h = roll(x, d, c, 0.9) + hills(x, d, m, 36, 130, 18);
-        if (d < 70) h = teeUp(this, x, d, h, 0, 14, 36);
+        if (d < 70) h = mix(teeUp(this, x, d, h, 0, 14, 36), h, sm(46, 70, d));
         return h;
       },
       trees: 1500,
@@ -289,7 +289,7 @@ const HARVEST = ({ sm, mix, noi, fbm, hsh }) => {
       teeY: d => 3 + 6 * (1 - sm(18, 96, d)),
       land(x, d, c, m) {
         let h = roll(x, d, c) + hills(x, d, m, 44, 150, 15);
-        if (d < 100) h = teeUp(this, x, d, h, 2);
+        if (d < 100) h = mix(teeUp(this, x, d, h, 2), h, sm(76, 100, d));
         return h;
       },
       trees: 950,
@@ -367,7 +367,7 @@ const HARVEST = ({ sm, mix, noi, fbm, hsh }) => {
       teeY: d => 3 + 7 * (1 - sm(18, 94, d)),
       land(x, d, c, m) {
         let h = roll(x, d, c, 0.8) + hills(x, d, m, 70, 170, 16);
-        if (d < 98) h = teeUp(this, x, d, h, 1);
+        if (d < 98) h = mix(teeUp(this, x, d, h, 1), h, sm(74, 98, d));
         return h;
       },
       trees: 700,
@@ -417,7 +417,7 @@ const HARVEST = ({ sm, mix, noi, fbm, hsh }) => {
       teeY: d => 3 + 7 * (1 - sm(16, 74, d)),
       land(x, d, c, m) {
         let h = roll(x, d, c, 0.7) + 2.6 * sm(110, 160, d) + hills(x, d, m, 60, 140, 18);
-        if (d < 78) h = teeUp(this, x, d, h, 2);
+        if (d < 78) h = mix(teeUp(this, x, d, h, 2), h, sm(54, 78, d));
         return h;
       },
       trees: 700,
@@ -494,7 +494,7 @@ const HARVEST = ({ sm, mix, noi, fbm, hsh }) => {
       teeY: d => 3 + 7 * (1 - sm(18, 98, d)),
       land(x, d, c, m) {
         let h = roll(x, d, c, 0.8) + hills(x, d, m, 50, 150, 15);
-        if (d < 100) h = teeUp(this, x, d, h, 2);
+        if (d < 100) h = mix(teeUp(this, x, d, h, 2), h, sm(76, 100, d));
         return h;
       },
       trees: 900,
@@ -584,7 +584,7 @@ const HARVEST = ({ sm, mix, noi, fbm, hsh }) => {
       teeY: d => 3 + 5 * (1 - sm(16, 90, d)),
       land(x, d, c, m) {
         let h = roll(x, d, c, 0.9) + hills(x, d, m, 26, 120, 24);
-        if (d < 94) h = teeUp(this, x, d, h, 2);
+        if (d < 94) h = mix(teeUp(this, x, d, h, 2), h, sm(70, 94, d));
         return h;
       },
       trees: 1500,
@@ -703,7 +703,7 @@ const HARVEST = ({ sm, mix, noi, fbm, hsh }) => {
       teeY: d => 3 + 6 * (1 - sm(18, 94, d)),
       land(x, d, c, m) {
         let h = roll(x, d, c, 0.9) + hills(x, d, m, 36, 140, 20);
-        if (d < 98) h = teeUp(this, x, d, h, 1);
+        if (d < 98) h = mix(teeUp(this, x, d, h, 1), h, sm(74, 98, d));
         const q = Math.max(Math.abs(x + 32) - 16, Math.abs(d - 530) - 12);
         return mix(8.6, h, sm(0, 26, q));
       },
