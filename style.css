@@ -17,7 +17,7 @@
   --hole: var(--paper);
   --st: env(safe-area-inset-top, 0px);
   --sb: env(safe-area-inset-bottom, 0px);
-  --cut: 'Londrina Solid', 'Arial Narrow', Impact, sans-serif;
+  --cut: "Londrina Solid", "Arial Narrow", Impact, sans-serif;
   --out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 * {
@@ -39,7 +39,7 @@ body {
   font:
     600 17px/1.3 Jost,
     Futura,
-    'Century Gothic',
+    "Century Gothic",
     sans-serif;
 }
 button {
@@ -137,7 +137,7 @@ p {
   display: flex;
 }
 .coin::before {
-  content: '';
+  content: "";
   display: inline-block;
   width: 1.02em;
   height: 1.02em;
@@ -219,7 +219,7 @@ p {
 #hud::before,
 #pause::before,
 #end::before {
-  content: '';
+  content: "";
   position: absolute;
   left: 0;
   right: 0;
@@ -270,6 +270,7 @@ p {
   margin-left: 2px;
 }
 #menuB {
+  position: relative;
   width: 54px;
   height: 58px;
   display: grid;
@@ -446,7 +447,7 @@ p {
 }
 #meter::before,
 #meter > i {
-  content: '';
+  content: "";
   position: absolute;
   left: 0;
   top: 0;
@@ -561,7 +562,7 @@ p {
   animation: rise 0.3s var(--out);
 }
 .sheet.up::before {
-  content: '';
+  content: "";
   position: absolute;
   left: 0;
   right: 0;
@@ -617,7 +618,7 @@ p {
   padding: 0 18px;
 }
 #intro::before {
-  content: '';
+  content: "";
   position: absolute;
   left: 0;
   right: 0;
@@ -827,7 +828,7 @@ p {
 }
 /* the game itself is flying behind this window; the still covers it while a hole is being painted */
 #art::before {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(#0b232466, #0b232400 45%, #0b232400 70%, #0b232480);
@@ -845,7 +846,7 @@ p {
   z-index: 2;
 }
 #art::after {
-  content: '';
+  content: "";
   position: absolute;
   left: 0;
   right: 0;
@@ -885,7 +886,7 @@ p {
   text-align: left;
 }
 .frame::before {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(#0b232400 25%, #0b2324e6);
@@ -1082,7 +1083,7 @@ p {
     0 7px 13px #14323145;
 }
 .reel::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
   box-shadow:
@@ -1818,7 +1819,7 @@ p {
   -webkit-text-stroke-width: 4px;
 }
 .cr span::before {
-  content: '';
+  content: "";
   display: block;
   width: 26px;
   height: 4px;
@@ -2491,7 +2492,7 @@ p {
   }
 }
 #forge.lit::before {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
   background: #fff6d0;
@@ -2707,7 +2708,7 @@ p {
 }
 .bd .up b::after,
 .bd .dn b::after {
-  content: '';
+  content: "";
   display: inline-block;
   margin-left: 7px;
   border: 6px solid #0000;
@@ -2811,7 +2812,7 @@ p {
   grid-template-columns: 1fr;
 }
 .shelf::after {
-  content: '';
+  content: "";
   position: absolute;
   left: -4px;
   right: -4px;
@@ -3009,7 +3010,7 @@ p {
   border-radius: 4px;
 }
 .bars i::after {
-  content: '';
+  content: "";
   position: absolute;
   left: 29.4%;
   top: -3px;
@@ -3445,7 +3446,7 @@ p {
   background: url(img/line-red.webp) 50% 0/46px 8px no-repeat;
 }
 #tabs .new::after {
-  content: '';
+  content: "";
   position: absolute;
   left: calc(50% + 11px);
   top: 5px;
@@ -3537,7 +3538,7 @@ p {
   opacity: 0;
 }
 #sndB.off::after {
-  content: '';
+  content: "";
   position: absolute;
   width: 38px;
   height: 4px;
@@ -3951,7 +3952,7 @@ p {
   position: relative;
 }
 .keep::before {
-  content: 'Keep holding';
+  content: "Keep holding";
   position: absolute;
   inset: 0;
   display: grid;
@@ -4360,7 +4361,51 @@ p {
 .look.big > div {
   left: 34px;
 }
-
+/* the small round controls take a touch a little outside their picture */
+#airB::after,
+#menuB::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+html.fing :focus-visible {
+  outline: none;
+}
+/* a short screen, like the folding iPhone when shut: the whole setup fits, and Tee off always shows */
+@media (max-height: 720px) {
+  #setS #crs button {
+    height: 56px;
+    min-height: 0;
+  }
+  #setS #holeS button {
+    height: 46px;
+    padding: 0;
+    line-height: 1;
+    display: grid;
+    place-content: center;
+  }
+  #setS #holeS b {
+    margin: 0;
+  }
+  #setS #crs .shut {
+    line-height: 1.05;
+  }
+  #setS #crs .shut small,
+  #setS #crs .shut span {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  #setS h4 {
+    margin-top: 4px;
+  }
+  #setS #go2 {
+    position: sticky;
+    bottom: 0;
+    height: 58px;
+    line-height: 54px;
+    z-index: 2;
+  }
+}
 /* the app's own sheet: how to put it on the Home Screen */
 #apS .sheet {
   overflow-y: auto;
@@ -4392,6 +4437,8 @@ p {
   top: 0;
   width: 0;
   height: env(safe-area-inset-top, 0px);
+  padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+  box-sizing: content-box;
   visibility: hidden;
 }
 /* a Home Screen app on an iPhone: as tall as the whole screen, down to the bottom edge */
@@ -4401,4 +4448,46 @@ html.tall body {
 }
 html.tall body {
   transform: translateZ(0);
+}
+
+/* a screen with the phone's own controls down one side, like the folding iPhone: the course runs under them, the buttons do not */
+html.side {
+  --sl: env(safe-area-inset-left, 0px);
+  --sr: env(safe-area-inset-right, 0px);
+}
+html.side #top {
+  left: calc(16px + var(--sl));
+  right: calc(8px + var(--sr));
+}
+html.side #bar {
+  left: calc(8px + var(--sl));
+  right: calc(8px + var(--sr));
+}
+html.side #airB {
+  right: calc(8px + var(--sr));
+}
+html.side #aL {
+  left: calc(4px + var(--sl));
+}
+html.side #aR {
+  right: calc(4px + var(--sr));
+}
+html.side .solid,
+html.side #home .hb,
+html.side #tabs,
+html.side #intro,
+html.side .sheet.up {
+  padding-left: calc(16px + var(--sl)) !important;
+  padding-right: calc(16px + var(--sr)) !important;
+}
+html.side #pTop {
+  left: calc(18px + var(--sl));
+  right: calc(18px + var(--sr));
+}
+html.side #sndB {
+  right: calc(10px + var(--sr));
+}
+html.side #art h1 {
+  left: var(--sl);
+  right: var(--sr);
 }

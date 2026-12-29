@@ -10,7 +10,16 @@ const dwApp = (window.dwApp = {
     const h = innerHeight,
       gap = screen.height - h,
       top = parseFloat(getComputedStyle(document.getElementById('apI')).height) || 0;
-    return dwApp.installed && dwApp.apple && innerWidth < h && top > 0 && Math.abs(gap - top) <= 8 ? screen.height : h;
+    // the folding iPhone keeps reporting its outer screen when open, so the widths have to agree too
+    return dwApp.installed &&
+      dwApp.apple &&
+      innerWidth < h &&
+      Math.abs(innerWidth - screen.width) < 2 &&
+      top > 0 &&
+      gap > 0 &&
+      gap < 100
+      ? screen.height
+      : h;
   },
   guide(asked) {
     let seen = null;
@@ -54,21 +63,33 @@ document.getElementById('apG').onclick = async () => {
   if (p) await p.prompt();
 };
 document.getElementById('apX').onclick = dwApp.close;
-// the page takes its height from here, and everything pinned to the screen is pinned to the page
-let lastH = 0;
+// the page takes its height from here, and everything pinned to the screen is pinned to the page.
+// iOS changes the size after launch, after a fold and after a trip to another app, often without saying so, so this keeps looking
+let lastH = 0,
+  lastW = 0;
 const fitApp = () => {
-  if (!dwApp.installed || !dwApp.apple) return;
+  const f = document.activeElement;
+  if (f && f.matches('input,textarea')) return; // the keyboard is up
   const h = dwApp.height(),
-    full = h > innerHeight;
-  document.documentElement.classList.toggle('tall', full);
-  document.documentElement.style.setProperty('--full', h + 'px');
-  if (h == lastH) return;
+    r = document.documentElement,
+    i = getComputedStyle(document.getElementById('apI')),
+    L = parseFloat(i.paddingLeft) || 0,
+    R = parseFloat(i.paddingRight) || 0;
+  r.classList.toggle('side', L + R > 0);
+  if (dwApp.installed && dwApp.apple) {
+    r.classList.toggle('tall', h > innerHeight);
+    r.style.setProperty('--full', h + 'px');
+  }
+  if (h == lastH && innerWidth == lastW) return;
   lastH = h;
+  lastW = innerWidth;
   dispatchEvent(new Event('resize'));
 };
 fitApp();
-for (const e of ['resize', 'pageshow', 'orientationchange']) addEventListener(e, fitApp);
-for (const t of [100, 500, 1500]) setTimeout(fitApp, t);
+for (const e of ['resize', 'pageshow', 'orientationchange', 'focus']) addEventListener(e, fitApp);
+document.addEventListener('visibilitychange', fitApp);
+if (window.visualViewport) visualViewport.addEventListener('resize', fitApp);
+setInterval(fitApp, 400);
 if ('serviceWorker' in navigator) {
   const sw = navigator.serviceWorker,
     had = !!sw.controller;

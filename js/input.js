@@ -185,10 +185,66 @@ setTimeout(() => {
     window.__im.push(i);
   }
 }, 3500);
+// ===== taps: the finger itself presses the button. iOS often never sends a click on the folding iPhone, or when a thumb rolls a little =====
+// the yellow focus outline is for keyboards only
+addEventListener('touchstart', () => document.documentElement.classList.add('fing'), { passive: true });
+addEventListener('keydown', () => document.documentElement.classList.remove('fing'));
+let tap = null,
+  scrolledAt = -1e9;
+addEventListener('scroll', () => (scrolledAt = performance.now()), { capture: true, passive: true });
+addEventListener(
+  'touchstart',
+  e => {
+    const q = e.changedTouches[0],
+      t = e.target;
+    tap = null;
+    // typing, video and the course handle their own touches, and a touch that stops a moving list is not a press
+    if (!t.closest || t.closest('input,textarea,video,a,canvas') || performance.now() - scrolledAt < 120) return;
+    const b = t.closest('button'),
+      p = t.closest('.panel,.over .sheet'),
+      rolls = p && p.scrollHeight > p.clientHeight + 1;
+    tap = { id: q.identifier, t, b, x: q.clientX, y: q.clientY, far: b ? (rolls ? 14 : 30) : 10 };
+  },
+  { passive: true },
+);
+const tapMoved = e => {
+  if (!tap) return;
+  for (const q of e.changedTouches)
+    if (q.identifier == tap.id && Math.hypot(q.clientX - tap.x, q.clientY - tap.y) > tap.far) return (tap = null);
+};
+addEventListener('touchcancel', () => (tap = null), { passive: true });
+addEventListener(
+  'touchend',
+  e => {
+    tapMoved(e);
+    const w = tap,
+      q = w && [...e.changedTouches].find(c => c.identifier == w.id);
+    if (!q) return;
+    tap = null;
+    if (!e.cancelable || !w.t.isConnected || scrolledAt > performance.now() - 60) return;
+    e.preventDefault(); // so a click of its own never follows
+    if (w.b && w.b.disabled) return;
+    const f = document.activeElement;
+    if (f && f.matches('input,textarea')) f.blur();
+    if (w.b) buzz(7);
+    w.t.dispatchEvent(
+      new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        view: window,
+        detail: 1,
+        clientX: q.clientX,
+        clientY: q.clientY,
+      }),
+    );
+  },
+  { passive: false },
+);
 addEventListener(
   'touchmove',
   e => {
-    if (!e.target.closest?.('.panel')) e.preventDefault();
+    tapMoved(e);
+    if (!e.target.closest?.('.panel,.over')) e.preventDefault();
   },
   { passive: false },
 );
