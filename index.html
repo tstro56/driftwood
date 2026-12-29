@@ -70,6 +70,20 @@
 <div id="fade" aria-hidden="true"></div><div id="wipe" aria-hidden="true"><i></i><i></i></div>
 <div id="load" class="sheet" style="position:fixed;inset:0;display:grid;place-items:center;font:900 40px var(--cut);z-index:19">Painting the course</div>
 
+<script>
+// if the game could not start: say why, or try once more in case an update landed half way
+addEventListener('load', () =>
+  setTimeout(() => {
+    if (window.oxbow) return;
+    const say = t => { const l = document.getElementById('load'); l.textContent = t; l.style.cssText += ';padding:0 32px;text-align:center;font-size:28px;line-height:1.2'; };
+    let gl = null, again = 1;
+    try { gl = document.createElement('canvas').getContext('webgl'); } catch (e) {}
+    if (!gl) return say('This browser has 3D graphics turned off, so the course cannot be painted. Open the link in Safari or Chrome.');
+    try { again = sessionStorage.again; sessionStorage.again = 1; } catch (e) {}
+    if (!again) return location.reload();
+    say('The course did not load. Check your connection, then close Driftwood and open it again.');
+  }, 2500));
+</script>
 <script src="js/app.js"></script>
 <script src="js/three.min.js"></script>
 <script src="js/evergreen.js"></script>
