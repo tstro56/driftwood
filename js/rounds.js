@@ -466,6 +466,7 @@ function pause() {
   fitMap();
   snapCamera = true;
   W.U.uTall.value = 0.55;
+  W.U.uMap.value = 1;
   fogBefore = W.U.uFogD.value;
   W.U.uFogD.value = fogBefore * 0.1;
   gridFade = 0;
@@ -478,6 +479,7 @@ let mapOff = 0;
 function unmap() {
   $('pause').hidden = true;
   W.U.uTall.value = 1;
+  W.U.uMap.value = 0;
   if (fogBefore) W.U.uFogD.value = fogBefore;
   fogBefore = 0;
   camera.clearViewOffset();
@@ -697,6 +699,7 @@ function showResult() {
   if (inEvent()) return eventStep();
   if (eventKind()) return dailyDone(hole.n);
   const { pk, n, par, d, bon, was, top, N, last, sum, rp, pb, rec, m, tot, won, tb } = hole.rec || (hole.rec = scoreHole());
+  if (last) matchDone();
   SND.coin();
   mode = 'end';
   $('hud').hidden = true;
@@ -715,8 +718,7 @@ function showResult() {
   $('eC').classList.add('coin');
   $('eC').textContent = `${tot.toLocaleString('en-US')} coins earned. ` + spinText();
   $('eM').innerHTML = save.spins ? spinMeter() : '';
-  $('eFr').hidden = !(last && round.sd);
-  $('eFr').textContent = round.mt ? 'Send it back' : 'Challenge a friend';
+  friendButton();
   if (last && round.mt) {
     const q = matchTitle();
     $('eT').textContent = q[0];

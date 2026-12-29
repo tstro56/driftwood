@@ -290,8 +290,38 @@ const SND = {
     noise(1300, 0.8, 0.5, 0.16);
     noise(3200, 1, 0.3, 0.35, 'bandpass', 0.08);
   },
-  cup() {
-    [0, 0.07, 0.15].forEach((d, i) => tone(520 - i * 70, 0.3 - i * 0.07, 0.09, 'triangle', d));
+  // one knock of the ball inside the cup. A dying putt is a low, soft tock; a firm one cracks off the back of the liner
+  knock(g, f, n = 0) {
+    const p = 1 + (Math.random() - 0.5) * 0.12;
+    if (!n && f > 0.55) {
+      tone(1050 * p, g * 0.5 * f, 0.03, 'triangle', 0, 700);
+      noise(2300, 1.4, g * 0.6 * f, 0.02);
+    }
+    tone((300 + 300 * f + n * 12) * p, g * (0.65 + 0.5 * f), 0.05 + 0.05 * (1 - f), 'triangle', 0, 210 + 130 * f);
+    tone((132 + 50 * f) * p, g * 0.5, 0.06, 'sine', 0, 90);
+    noise(700 + 1100 * f, 1.8, g * (0.2 + 0.35 * f), 0.025);
+  },
+  // the whole drop at once, for replays
+  cup(v = 1.4) {
+    const f = clamp(v / 2.8, 0, 1);
+    (f > 0.55 ? [0, 0.05, 0.11, 0.16, 0.22] : [0, 0.11, 0.19]).forEach((d, i) =>
+      setTimeout(() => this.knock(0.34 / (1 + i * 0.7), f, i), d * 1000),
+    );
+  },
+  // catching the edge and spinning out
+  lip(f) {
+    tone(820, 0.1 + 0.1 * f, 0.04, 'triangle', 0, 560);
+    tone(500, 0.08, 0.05, 'triangle', 0.045, 360);
+    noise(1600, 1.6, 0.08 * f, 0.03);
+  },
+  // the flagstick: a tap for a ball that trickles into it, a clang and a rattle for one that flies in
+  pole(v) {
+    const f = clamp(v / 18, 0.12, 1);
+    noise(2400, 1, 0.3 * f, 0.012);
+    tone(760, 0.2 + 0.14 * f, 0.05 + 0.1 * f, 'triangle', 0, 700);
+    tone(1490, 0.05 + 0.17 * f, 0.06 + 0.3 * f, 'triangle');
+    if (f > 0.35) tone(2540, 0.1 * f, 0.22 * f, 'triangle');
+    for (let i = 1; i < 1 + 5 * f; i++) tone(620 + (i % 2) * 90, (0.1 * f) / i, 0.028, 'triangle', 0.05 + i * 0.062);
   },
   coin() {
     [0, 0.08, 0.16].forEach((d, i) => tone(880 * [1, 1.26, 1.5][i], 0.14, 0.22, 'triangle', d));

@@ -1,4 +1,4 @@
-// Driftwood: The daily challenge and the 32 stops on the trail.
+// Driftwood: The daily challenge and the 48 stops on the trail.
 'use strict';
 
 // ===== the daily challenge: the date decides everything, so everyone gets the same one =====
@@ -21,7 +21,8 @@ const seededRandom = q => () => {
 function dailyPlan(D = today()) {
   const r = seededRandom(D * 7919 + 13);
   r();
-  const M = D >= 20817 ? 36 : 9,
+  // 45 holes since the home course joined: the first 36, then Yosemite Lakes
+  const M = D >= 20816 ? 45 : 9,
     q = seededRandom(((D / M) | 0) * 104729 + 7),
     o = Array.from({ length: M }, (_, i) => i);
   q();
@@ -30,7 +31,7 @@ function dailyPlan(D = today()) {
     [o[i], o[j]] = [o[j], o[i]];
   }
   const kind = ['twist', 'pin', 'putt'][D % 3],
-    h = o[D % M],
+    h = o[D % M] + (o[D % M] > 35 ? 27 : 0),
     tw = kind == 'twist' ? Object.keys(TWISTS)[((D / 3) | 0) % 4] : null;
   return {
     D,
@@ -165,7 +166,21 @@ function startDrop(vx, vz) {
     m = Math.min(1, (R - r * 0.6) / q),
     u = Math.hypot(vx, vz) || 1,
     k = Math.min(1, 1.5 / u);
-  dropIn = { t: 0, n: 0, x: x * m, z: z * m, y: BALL_R, vx: vx * k, vy: 0, vz: vz * k, R, r, ux: vx / u, uz: vz / u };
+  dropIn = {
+    f0: clamp(u / 2.8, 0, 1),
+    t: 0,
+    n: 0,
+    x: x * m,
+    z: z * m,
+    y: BALL_R,
+    vx: vx * k,
+    vy: 0,
+    vz: vz * k,
+    R,
+    r,
+    ux: vx / u,
+    uz: vz / u,
+  };
   if (u < 0.02) {
     dropIn.ux = Math.sin(aim);
     dropIn.uz = -Math.cos(aim);
@@ -230,9 +245,7 @@ function stepDrop(dt) {
       }
       if (hit > 0.16 && d.t - (d.s || -1) > 0.035) {
         d.s = d.t;
-        const g = clamp(hit * 0.32, 0.05, 0.4);
-        tone(430 + rand() * 160 + d.n * 14, g, 0.07, 'triangle', 0, 300);
-        noise(1500, 2.2, g * 0.55, 0.03);
+        SND.knock(clamp(hit * 0.32, 0.05, 0.4), d.f0, d.n);
         d.n++;
       }
     }
@@ -297,14 +310,22 @@ function dailyDone(v) {
   $('end').hidden = false;
 }
 
-// ===== the trail: 32 challenges, up to three stars each, every one with its prizes on show =====
+// ===== the trail: 48 challenges, up to three stars each, every one with its prizes on show =====
 const CHALLENGES = TRAIL.CH,
   TRAIL_ORDER = TRAIL.ord,
   trailPos = i => TRAIL_ORDER.indexOf(i);
 const starTotal = () => Object.values(save.ch).reduce((a, b) => a + b, 0),
   stretchOf = i => (i / 8) | 0,
   stretchOpen = p =>
-    p == 3 ? !!save.farm : p == 2 ? !!save.desert || starTotal() >= TRAIL.gate[2] : starTotal() >= TRAIL.gate[p];
+    p > 4
+      ? true
+      : p == 4
+        ? !!save.frost
+        : p == 3
+          ? !!save.farm
+          : p == 2
+            ? !!save.desert || starTotal() >= TRAIL.gate[2]
+            : starTotal() >= TRAIL.gate[p];
 const tryCount = c => (c.k == 'putts' ? c.at.length : c.balls),
   trailScoreText = (c, v) =>
     c.k == 'round'
@@ -427,7 +448,7 @@ function judgeShot() {
         ? [1, 'Through and safe']
         : [0, `Through, but in the ${lieName(l).toLowerCase()}`]
       : [0, 'Missed the bridge'];
-  if (c.t == 'long') return sh ? [y, `${y} yards`] : [0, `${lieName(l)}, no score`];
+  if (c.t == 'long') return sh || c.any ? [y, `${y} yards`] : [0, `${lieName(l)}, no score`];
   if (c.t == 'green') return In || l == 'green' ? [1, In ? 'Holed it!' : 'On the green'] : [0, 'Missed the green'];
   if (c.t == 'near') return In || d <= c.r ? [1, In ? 'Holed it!' : `${feetText(d * 3)}, good`] : [0, `${feetText(d * 3)} away`];
   return sh ? [1, 'Found the fairway'] : [0, lieName(l)];
@@ -514,7 +535,7 @@ function challengeEnd(v) {
   }
   const news =
     shut && starTotal() >= TRAIL.gate[2]
-      ? ((save.desert = 1), 'Red Rock is open. Nine new holes, and the last stretch of the trail.')
+      ? ((save.desert = 1), 'Red Rock is open. Nine new holes, and eight more trail challenges.')
       : !p1 && stretchOpen(1)
         ? 'High country is open. Eight more challenges.'
         : '';
@@ -618,10 +639,20 @@ function trailScreen(at) {
     X = [50, 76, 64, 30, 22, 46, 74, 50];
   $('tN').textContent = `${N} of ${CHALLENGES.length * 3} stars`;
   const nxt = TRAIL_ORDER.find(i => stretchOpen(stretchOf(i)) && !save.ch[i]) ?? -1;
-  $('tL').innerHTML = [0, 1, 2, 3]
+  $('tL').innerHTML = TRAIL.part
+    .map((n, p) => p)
     .map(p => {
       const op = stretchOpen(p),
-        st_ = p == 3 ? ['h2', 'h6', 'h1'] : p == 2 ? ['s0', 's6', 's3'] : ['f0', 'f3', 'f1'],
+        st_ =
+          p == 5
+            ? ['o3', 'o0', 'o1']
+            : p == 4
+              ? ['w0', 'w1', 'w2']
+              : p == 3
+                ? ['h2', 'h6', 'h1']
+                : p == 2
+                  ? ['s0', 's6', 's3']
+                  : ['f0', 'f3', 'f1'],
         Y = i => 56 + i * 92,
         pts = X.map((x, i) => [x, Y(i)]);
       let d = `M50 0`;
@@ -643,7 +674,7 @@ function trailScreen(at) {
             `<img class="dc" src="${W.sprite(st_[q[2]])}" style="left:${q[0]}%;top:${Y(q[1]) - 52}px;height:${q[3]}px" alt="">`,
         )
         .join('');
-      return `<div class="frame band" style="background-image:url(img/h${TRAIL.img[p]}.webp)"><b>${TRAIL.part[p]}</b><span>${op ? `${[0, 1, 2, 3, 4, 5, 6, 7].reduce((a, i) => a + (save.ch[p * 8 + i] | 0), 0)} of 24 stars` : p == 3 ? `Opens at level ${LEVELS.farm}, with the course` : `Opens at ${TRAIL.gate[p]} stars${p == 2 ? ', with the course' : ''}`}</span></div><div class="path${op ? '' : ' shut'}" style="height:${Y(7) + 64}px"><svg viewBox="0 0 100 ${Y(7) + 60}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>${deco}${pts
+      return `<div class="frame band" style="background-image:url(img/h${TRAIL.img[p]}.webp)"><b>${TRAIL.part[p]}</b><span>${op ? `${[0, 1, 2, 3, 4, 5, 6, 7].reduce((a, i) => a + (save.ch[p * 8 + i] | 0), 0)} of 24 stars` : p == 3 || p == 4 ? `Opens at level ${p == 4 ? LEVELS.frost : LEVELS.farm}, with the course` : `Opens at ${TRAIL.gate[p]} stars${p == 2 ? ', with the course' : ''}`}</span></div><div class="path${op ? '' : ' shut'}" style="height:${Y(7) + 64}px"><svg viewBox="0 0 100 ${Y(7) + 60}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>${deco}${pts
         .map((q, i) => {
           const j = TRAIL_ORDER[p * 8 + i],
             n = save.ch[j] | 0;

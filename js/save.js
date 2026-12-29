@@ -47,6 +47,9 @@ const SAVE_KEY = 'oxbow1',
     bagS: 'std',
     sl: { dist: 3, tour: 3, soft: 3, wind: 3 },
     bk: 'std',
+    kits: {}, // two saved bag setups
+    rec: {}, // who won each match with a friend
+    guest: {}, // a friend's score for a tour event
   });
 const FLIP_SETS = [
     [0, 3, 4],
@@ -192,7 +195,7 @@ const mendSave = o => {
   )
     o.tru = null;
   const v = o.trn,
-    okT = q => q && [0, 1, 2].includes(q.t) && q.e >= 0 && q.e < 36 && q.sd > 0;
+    okT = q => q && [0, 1, 2].includes(q.t) && q.e >= 0 && q.e < 45 && q.sd > 0;
   if (
     v &&
     !(
@@ -209,7 +212,7 @@ const mendSave = o => {
     o.trn = null;
   o.tour = Object.fromEntries(
     Object.entries(o.tour).filter(
-      ([k, r]) => /^[012]\.([0-9]|[12][0-9]|3[0-5])$/.test(k) && r && r.p > 0 && isFinite(r.s) && r.sd > 0,
+      ([k, r]) => /^[012]\.([0-9]|[123][0-9]|4[0-4])$/.test(k) && r && r.p > 0 && isFinite(r.s) && r.sd > 0,
     ),
   );
   // clubs are drawn into the page, so only plain whole numbers are let in
@@ -218,6 +221,19 @@ const mendSave = o => {
       .filter(([k, q]) => /^[\w.-]+$/.test(k) && q && q.lv > 0)
       .map(([k, q]) => [k, { ...q, lv: q.lv | 0, n: q.n | 0, ...(q.t != null ? { t: q.t | 0 } : {}) }]),
   );
+  // friends' names and setups are drawn into the page too
+  const okName = n => typeof n == 'string' && /^[A-Za-z0-9 ]{1,12}$/.test(n),
+    only = (q, f) => Object.fromEntries(Object.entries(q).filter(f));
+  o.nick = String(o.nick || '')
+    .replace(/[^A-Za-z0-9 ]/g, '')
+    .slice(0, 12);
+  o.rec = only(o.rec, ([k, v]) => /^([A-Za-z0-9 ]{1,12}|\*)\|[\w.]+$/.test(k) && v > 0 && (k[0] == '*' || [1, 2, 3].includes(v)));
+  o.guest = only(
+    o.guest,
+    ([k, g]) =>
+      /^[012]\.\d+$/.test(k) && g && okName(g.nm) && Array.isArray(g.s) && g.s.length == 3 && g.s.every(isFinite) && g.sd >= 0,
+  );
+  o.kits = only(o.kits, ([k, q]) => /^[12]$/.test(k) && q && q.eq && q.fit && okName(q.n));
   if (o.loop && o.loops.L0 == null) o.loops = { ...o.loops, L0: o.loop };
   if (o.pick == 'all' || !(o.pick in LOOPS || W.HOLES[o.pick])) o.pick = 'L0';
   if (o.best && !o.bests[0]) o.bests = { ...o.bests, 0: o.best };
@@ -287,6 +303,7 @@ function mergeSaves(hi, lo) {
   o.bt = minOf(lo.bt || {}, hi.bt || {});
   o.loops = minOf(lo.loops, hi.loops);
   o.title = maxOf(lo.title || {}, hi.title || {});
+  for (const k of ['kits', 'rec', 'guest']) o[k] = { ...lo[k], ...hi[k] };
   o.tour = { ...lo.tour };
   for (const k in hi.tour) {
     const a = o.tour[k],

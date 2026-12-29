@@ -23,6 +23,15 @@ const PARTS = (() => {
     tartan: ['Farm tartan', 'plaid', ['#8c2a1c', '#1a1412', '#e8c060']],
     web: ['Cobweb', 'vein', ['#17141f', '#cfd3dc', '#6a6478']],
     brick: ['Brickwork', 'stitch', ['#8f3f2a', '#c46a4a', '#f0dcc0']],
+    frost: ['Frost', 'cord', ['#8fb4cf', '#f2f8fc']],
+    mitten: ['Mitten', 'zig', ['#a8281c', '#f7f0d8', '#143231']],
+    pine: ['Pine bough', 'leaf', ['#1f3f34', '#6f9a7a']],
+    cocoa: ['Cocoa', 'stitch', ['#4a2c1e', '#8a5a3c', '#f3e6d0']],
+    wildpoppy: ['Wild poppy', 'camo', ['#c9a24a', '#e8661f', '#8a8a42', '#f6b93c']],
+    oakbark: ['Oak bark', 'vein', ['#5a4a3c', '#8a765f', '#3a2e24']],
+    cattail: ['Cattail', 'ribs', ['#6b7a3a', '#c9b566']],
+    creek: ['Creekstone', 'topo', ['#3f5a58', '#a9c4b4']],
+    acorn: ['Acorn', 'dia', ['#8a5a2c', '#d9a860', '#4a2f18']],
   };
   const s = {
     std: ['Factory', 'none', []],
@@ -45,6 +54,13 @@ const PARTS = (() => {
     midnight: ['Midnight', 'stars', ['#140f2c', '#ffb04a']],
     iron: ['Barn iron', 'metal', ['#5a4a44']],
     steel: ['Blued steel', 'metal', ['#46627e']],
+    icicle: ['Icicle', 'vein', ['#bfe0ee', '#ffffff', '#7fb0cc']],
+    skipole: ['Ski pole', 'bands', ['#2b2e31', '#f2f4f5', '#d5432a']],
+    spruce: ['Spruce', 'wood', ['#8a6a48', '#4a3524', '#c0a078']],
+    manzanita: ['Manzanita', 'wood', ['#7a2f22', '#4a1a14', '#b0583c']],
+    cypress: ['Cypress', 'leaf', ['#1d3a2c', '#4a7048']],
+    drygrass: ['Dry grass', 'bands', ['#d8b86c', '#a8843c', '#f0dca4']],
+    redwood: ['Redwood', 'wood', ['#8c4530', '#542418', '#c47a5a']],
   };
   // heads also carry a metal colour, an accent and how shiny they are
   const h = {
@@ -67,6 +83,12 @@ const PARTS = (() => {
     rust: ['Old tractor', 'vein', ['#8c3f22', '#4c5a48', '#d08a50'], { m: 0x8a5a3e, a: 0xf2bf4a, r: 0.45 }],
     ghost: ['Ghost', 'solid', ['#e6eeec'], { m: 0xdfe9e8, a: 0x9fe0c0, r: 0.24 }],
     crown: ['Crown jewel', 'dia', ['#5a1030', '#e0b040', '#2c0618'], { m: 0xe8b84a, a: 0xff4f7a, r: 0.18 }],
+    icecap: ['Ice cap', 'vein', ['#dfeef5', '#8fbcd6', '#ffffff'], { m: 0xbfd8e6, a: 0x2f7fd0, r: 0.2 }],
+    fireside: ['Fireside', 'grad', ['#2a1410', '#c8431c', '#ffc25a'], { m: 0x5a2c20, a: 0xffc25a }],
+    slate: ['Slate', 'topo', ['#2f3a44', '#9fb0bd'], { m: 0x5a6872, a: 0xdfe8ee, r: 0.4 }],
+    granite: ['Sierra granite', 'vein', ['#b7b2aa', '#7f7a74', '#e4e0d8'], { m: 0xb9b4ac, a: 0xe8661f, r: 0.4 }],
+    twolakes: ['Two lakes', 'topo', ['#1f5f5c', '#9fd6c8'], { m: 0x7fb0a8, a: 0xf2bf4a }],
+    sundown: ['Foothill sundown', 'grad', ['#7a4a2c', '#e8964a', '#ffe0a0'], { m: 0xd0a070, a: 0xfff0c8, r: 0.24 }],
   };
   // headcovers: what sits on top, a pom-pom or an animal
   const c = {
@@ -94,6 +116,17 @@ const PARTS = (() => {
     hedgehog: ['Hedgehog', 'fur', ['#5c4030', '#a8845c'], { t: 'bear', p: 0x6a4a34, q: 0xf0d8b0 }],
     snowy: ['Snowy owl', 'leaf', ['#e6e4dc', '#b8b4aa'], { t: 'owl', p: 0xf2f0e8, q: 0xf2bf4a }],
     wraith: ['Wraith', 'fur', ['#4a2f78', '#8a62c4'], { t: 'fox', p: 0x4a2f78, q: 0xff8a1f }],
+    penguin: ['Penguin', 'fur', ['#1a2026', '#39434c'], { t: 'owl', p: 0x15191d, q: 0xf2f0e8 }],
+    moose: ['Moose', 'fur', ['#4a3222', '#7a5638'], { t: 'bear', p: 0x4a3222, q: 0xb08a60 }],
+    husky: ['Husky', 'fur', ['#6f7a84', '#e8ecee'], { t: 'fox', p: 0x6f7a84, q: 0xf4f6f7 }],
+    bobble: ['Bobble hat', 'knit', ['#2f5f8c', '#f7f0d8'], { t: 'pom', p: 0xd5432a }],
+    oak: ['Live oak', 'leaf', ['#3f5a34', '#9aac62'], { t: 'pom', p: 0x8a5a2c }],
+    quail: ['Quail', 'leaf', ['#5a6a78', '#c9b896'], { t: 'owl', p: 0x5a6a78, q: 0xf4ead0 }],
+    deer: ['Mule deer', 'fur', ['#a07a50', '#cdaa7c'], { t: 'fox', p: 0xa07a50, q: 0xf4ead8 }],
+    squirrel: ['Ground squirrel', 'fur', ['#8a7a62', '#b8a684'], { t: 'bear', p: 0x8a7a62, q: 0xf0e4c8 }],
+    bluebird: ['Bluebird', 'leaf', ['#3f7fc0', '#e89a5c'], { t: 'owl', p: 0x3f7fc0, q: 0xf0a868 }],
+    turkey: ['Wild turkey', 'bands', ['#4a2f22', '#a8683c', '#e0c090'], { t: 'owl', p: 0x4a2f22, q: 0xd5432a }],
+    bobcat: ['Bobcat', 'fur', ['#b08858', '#6a4a2c'], { t: 'fox', p: 0xb08858, q: 0xfbf0dc }],
   };
   const b = {
     std: ['Canvas', 'solid', ['#2b7672'], { a: 0x143231, s: 0xf2bf4a }],
@@ -122,6 +155,15 @@ const PARTS = (() => {
     brick: ['Brickyard', 'plaid', ['#a94a32', '#5c2418', '#f0dcc0'], { a: 0x3a1812, s: 0xf0dcc0 }],
     steel: ['Blued steel', 'metal', ['#46627e'], { a: 0x16222e, s: 0xa9c0d4 }],
     crown: ['Crown jewel', 'dia', ['#5a1030', '#e0b040', '#2c0618'], { a: 0x2c0618, s: 0xffd451 }],
+    lodge: ['Lodge blanket', 'serape', ['#7a2418', '#f0e4c8', '#1f3f34', '#d9982f', '#2b3f5c'], { a: 0x2c1a12, s: 0xf0e4c8 }],
+    flurry: ['Flurry', 'stars', ['#2f4f74', '#f4f8fb'], { a: 0x1a2f48, s: 0xbfe0ee }],
+    sled: ['Toboggan', 'wood', ['#b8864c', '#7a4f24', '#e0b880'], { a: 0x8c2418, s: 0xf7f0d8 }],
+    scorecard: ['Scorecard', 'card', ['#f7f0d8', '#2f5a3c', '#d5432a', '#143231'], { a: 0x2f5a3c, s: 0xd5432a }],
+    foothills: ['Foothills', 'topo', ['#d8b878', '#8a6a3c'], { a: 0x4a5a30, s: 0xe8661f }],
+    lakeside: ['Lakeside', 'serape', ['#1f5f5c', '#d8c08c', '#3f5a34', '#9fd6c8', '#8a5a2c'], { a: 0x143231, s: 0xd8c08c }],
+    picnic: ['Picnic', 'plaid', ['#f7f0d8', '#c8402c', '#e8a05c'], { a: 0x2f5a3c, s: 0xf7f0d8 }],
+    dusk: ['Last light', 'grad', ['#3a4a6a', '#d9713c', '#ffd98a'], { a: 0x2a2f48, s: 0xffd98a }],
+    member: ['Members only', 'stitch', ['#1f3f2c', '#3f6a4a', '#f0c860'], { a: 0x122a1c, s: 0xf0c860 }],
   };
   const ALL = { g, s, h, c, b },
     KIND = { g: 'grip', s: 'shaft', h: 'head', c: 'headcover', b: 'bag' };
@@ -458,6 +500,47 @@ const PARTS = (() => {
             x.fill();
           });
         }
+      },
+      // a scorecard: ruled boxes, with a circled birdie here and there
+      card() {
+        x.fillStyle = c[1];
+        x.fillRect(0, 0, n, 30);
+        x.fillRect(0, 128, n, 30);
+        for (let i = 0; i <= 8; i++)
+          line(
+            [
+              [i * 32, 0],
+              [i * 32, n],
+            ],
+            2.5,
+            c[1],
+          );
+        for (const y of [62, 94, 190, 222])
+          line(
+            [
+              [0, y],
+              [n, y],
+            ],
+            2.5,
+            c[1],
+          );
+        x.font = '900 25px sans-serif';
+        x.textAlign = 'center';
+        for (let j = 0; j < 4; j++)
+          for (let i = 0; i < 8; i++) {
+            const v = 3 + ((i * 5 + j * 3) % 3),
+              X = i * 32 + 16,
+              Y = [55, 87, 183, 215][j];
+            x.fillStyle = v == 3 ? c[2] : c[3];
+            x.fillText(v, X, Y);
+            if (v == 3) {
+              x.strokeStyle = c[2];
+              x.lineWidth = 2.5;
+              x.beginPath();
+              x.arc(X, Y - 9, 13, 0, 7);
+              x.stroke();
+            }
+          }
       },
       none() {},
     };

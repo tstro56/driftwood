@@ -157,6 +157,8 @@ function holeCounts(n, d, pk) {
   tally('hole');
   if (hole.tee == 'black') tally('black');
   if (pk) return;
+  if (n == 1) save.k.aces = (save.k.aces | 0) + 1;
+  if (d <= -2) save.k.eagles = (save.k.eagles | 0) + 1;
   if (d < 0) tally('bird');
   if (d <= 0) tally('par');
   if (hole.putts < 2) tally('one');
@@ -200,9 +202,9 @@ function progScreen(t) {
   const q = levelAt(save.xp);
   $('pgH').innerHTML =
     `<div class="xpr top"><b>Level ${q.n}</b>${xpMeter(q)}<span>${q.n >= LEVELS.top ? 'Top level' : `${q.of - q.in} to go`}</span></div>`;
-  $('pgN').textContent = { week: 'This week', levels: 'Levels', sets: 'Club sets' }[progTab];
+  $('pgN').textContent = { week: 'This week', levels: 'Levels', sets: 'Club sets', rec: 'My records' }[progTab];
   $('pgH').hidden = progTab != 'levels';
-  $('pgL').innerHTML = { week: weekView, levels: levelView, sets: setView }[progTab](q);
+  $('pgL').innerHTML = { week: weekView, levels: levelView, sets: setView, rec: recordView }[progTab](q);
   if (progTab == 'levels') {
     const e = $('pgL').querySelector('.nxt');
     if (e) $('prog').scrollTop = Math.max(0, e.offsetTop - VH * 0.45);
@@ -238,6 +240,50 @@ function levelView(q) {
       })
       .join('') +
     '</div>'
+  );
+}
+// everything worth remembering, course by course and then the best of the rest
+function recordView() {
+  const K = save.k,
+    num = (v, u = '') => (v ? `${Math.round(v).toLocaleString('en-US')}${u}` : 'Not yet'),
+    row = (t, v) => `<div class="ln${v == 'Not yet' ? ' nil' : ''}"><span>${t}</span><b>${v}</b></div>`,
+    F = friendRecords(),
+    all = TOUR.events.length * 3,
+    won = Object.values(save.tour).filter(r => r.w).length,
+    courses = COURSE.map((n, c) => {
+      const three = LOOP_KEYS[c].filter(k => LOOPS[k].h.length == 3 && save.loops[k] != null),
+        best3 = three.length ? three.map(k => save.loops[k] - parOf(LOOPS[k].h)).reduce((a, b) => Math.min(a, b)) : null,
+        full = LOOP_KEYS[c].find(k => LOOPS[k].h.length == 9),
+        f = full && save.loops[full],
+        i0 = courseBase(c),
+        H = c == 4 ? FLIP_SETS.flat().map(h => h + 36) : [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => i0 + i),
+        played = H.filter(h => save.bests[h]).length,
+        bird = H.filter(h => save.bests[h] && save.bests[h] < W.HOLES[h].par).length;
+      if (!played) return '';
+      return `<div class="rcc"><div class="frame" style="background-image:url(img/h${[4, 13, 21, 36, 18, 67][c]}.webp)"><b>${n}</b></div><div><div><b>${f ? f : '-'}</b><span>${f ? `Best nine, ${vsPar(f - parOf(LOOPS[full].h))}` : c == 4 ? 'No nine here' : 'Best nine'}</span></div><div><b>${best3 == null ? '-' : parText(best3)}</b><span>Best three holes</span></div><div><b>${bird}</b><span>of ${H.length} holes birdied</span></div></div></div>`;
+    }).join('');
+  return (
+    (courses
+      ? `<h3>Courses</h3>${courses}`
+      : `<p class="tuN"><b>Nothing here yet</b>Finish a hole and your best scores start filling this page.</p>`) +
+    `<h3>Shots</h3>` +
+    row('Longest drive', num(K.far, ' yds')) +
+    row('Longest putt', num(K.lputt, ' ft')) +
+    row('Longest hole-out', num(K.hout, ' yds')) +
+    row('Holes in one', num(Math.max(K.aces | 0, K.ace | 0))) +
+    row('Eagles or better', num(Math.max(K.eagles | 0, K.eagle | 0))) +
+    row('Birdies', num(K.bird)) +
+    `<h3>Tour and trail</h3>` +
+    row('Events won', won ? `${won} of ${all}` : 'Not yet') +
+    row('Seasons won', num(Object.values(save.title).filter(Boolean).length)) +
+    row('Trail stars', `${starTotal()} of ${CHALLENGES.length * 3}`) +
+    row('Holes played', num(save.holes)) +
+    (F.length
+      ? `<h3>Against friends</h3>${F.slice(0, 12)
+          .map(([n, r]) => row(n, recordText(r)))
+          .join('')}`
+      : '') +
+    `<p class="odds">Longest putt, longest hole-out and the counts of aces and eagles started with this update.</p>`
   );
 }
 function setView() {

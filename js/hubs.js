@@ -60,6 +60,7 @@ function hubScreen(k) {
   go('apB', () => window.dwApp.guide(true));
   go('lvB', () => wipeTo(() => progScreen('levels'), true));
   go('wkB', () => wipeTo(() => progScreen('week'), true));
+  go('recB', () => wipeTo(() => progScreen('rec'), true));
   go('goalB', () => wipeTo(goalsScreen, true));
   go('slotB', () => {
     slotBack = false;
@@ -128,6 +129,12 @@ function rewardsView() {
       swatch('ball', 'gold'),
       `Goals${save.fresh ? `<i class="nw">${save.fresh} new</i>` : ''}`,
       `${done} of ${GOALS.length} done. Each wins a new look for your ball`,
+    ) +
+    rowHTML(
+      'recB',
+      `<img src="${TROPHY.pic(renderer, 9, 2)}" alt="">`,
+      'My records',
+      'Lowest rounds, longest shots, and how you stand against friends',
     ) +
     rowHTML(
       'slotB',

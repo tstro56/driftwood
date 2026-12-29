@@ -152,12 +152,14 @@ function bagScreen() {
       ? 'Clubs'
       : bagT == 'balls'
         ? 'Special balls'
-        : 'gsh'.includes(shopPart)
-          ? 'Club looks'
-          : SHOP[shopPart];
+        : bagT == 'kits'
+          ? 'Saved setups'
+          : 'gsh'.includes(shopPart)
+            ? 'Club looks'
+            : SHOP[shopPart];
   $('bgX').hidden = !bagT;
   $('bag').classList.toggle('front', !bagT);
-  $('bagL').innerHTML = !bagT ? bagFront() : { clubs: clubBay, balls: ballShop, shop: workshop }[bagT]();
+  $('bagL').innerHTML = !bagT ? bagFront() : { clubs: clubBay, balls: ballShop, shop: workshop, kits: kitPage }[bagT]();
   if (bagSeek) {
     const r = bagT == 'clubs' && $('bagL').querySelector(`[data-row="${bagSeek}"]`);
     bagSeek = null;
@@ -286,6 +288,16 @@ function bagFront() {
       'Shaft stiffness',
       mixed ? 'Mixed' : `${flexOf('driver').n}. ${flexOf('driver').d.split('.')[0]}`,
     ) +
+    row(
+      'kits',
+      '<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round" aria-hidden="true"><path d="M15 14V8h21v24h-7"/><path d="M8 14h21v23H8z" fill="#f2bf4a"/><path d="M13 21h11M13 28h7" stroke-linecap="round"/></svg>',
+      'Saved setups',
+      Object.values(save.kits).length
+        ? Object.values(save.kits)
+            .map(q => q.n)
+            .join(' and ')
+        : 'Keep two bags and switch in one tap',
+    ) +
     `<h3>Just for looks</h3><div class="lkg">` +
     tile('ball', swatch('ball', save.ball), 'Ball') +
     tile('trail', swatch('trail', save.trail), 'Streak') +
@@ -294,6 +306,59 @@ function bagFront() {
     tile('g', `<img src="${prizePic('g', F.g)}" alt="">`, 'Club look') +
     '</div>'
   );
+}
+// ===== two saved setups: the clubs, shafts and looks you have on, kept under a name =====
+const kitNow = () =>
+    JSON.parse(
+      JSON.stringify({ eq: save.eq, fit: save.fit, cover: save.cover, bagS: save.bagS, ball: save.ball, trail: save.trail }),
+    ),
+  kitOn = q =>
+    JSON.stringify(kitNow()) ==
+    JSON.stringify({ eq: q.eq, fit: q.fit, cover: q.cover, bagS: q.bagS, ball: q.ball, trail: q.trail });
+let kitName = 0; // which one is being named
+function kitPage() {
+  return (
+    `<p class="odds">Save the bag you have now, then switch back to it any time. Clubs, shafts and looks all come with it.</p>` +
+    [1, 2]
+      .map(i => {
+        const q = save.kits[i];
+        if (kitName == i || !q)
+          return `<div class="kit new"><label class="fld"><span>Setup ${i}</span><input id="kn${i}" maxlength="12" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Name it" value="${q ? q.n : ''}"></label><button class="eq2 yes" data-k="save.${i}">Save my bag here</button>${q ? `<button class="side" data-k="stop.${i}">Cancel</button>` : ''}</div>`;
+        const on = kitOn(q),
+          l = k => (LINES[q.eq[k]] ? q.eq[k] : 'starter'),
+          same = Object.keys(SLOTS).every(k => l(k) == l('driver'));
+        return `<div class="kit${on ? ' on' : ''}"><img src="${CLUBS.bagPic(renderer, PARTS.b[q.bagS] ? q.bagS : 'std', PARTS.c[q.cover] ? q.cover : 'std', wornBy())}" alt=""><div><b>${q.n}</b><p>${same ? `Full ${LINES[l('driver')].n} set` : `${LINES[l('driver')].n} driver, ${LINES[l('iron')].n} irons, ${LINES[l('putter')].n} putter`}</p><div class="act">${on ? '<b class="inb">In use</b>' : `<button class="eq2 yes" data-k="use.${i}">Use it</button>`}<button class="side" data-k="name.${i}">Replace</button></div></div></div>`;
+      })
+      .join('')
+  );
+}
+function kitTap(what, i) {
+  if (what == 'save') {
+    const e = $('kn' + i);
+    save.kits = { ...save.kits, [i]: { n: cleanName(e.value) || `Setup ${i}`, ...kitNow() } };
+    kitName = 0;
+    SND.win(0);
+    buzz(10);
+  } else if (what == 'use') {
+    const q = JSON.parse(JSON.stringify(save.kits[i]));
+    // only what is still yours
+    for (const k in SLOTS) {
+      save.eq[k] = q.eq[k] == 'starter' || save.own[k + '.' + q.eq[k]] ? q.eq[k] : 'starter';
+      const f = q.fit[k] || {},
+        ok = p => (PARTS[p][f[p]] && (f[p] == 'std' || save.pt[p + '.' + f[p]]) ? f[p] : 'std');
+      save.fit = { ...save.fit, [k]: { g: ok('g'), s: ok('s'), h: ok('h'), f: FLEX[f.f] ? f.f : 1 } };
+    }
+    if (q.cover == 'std' || save.pt['c.' + q.cover]) save.cover = q.cover;
+    if (q.bagS == 'std' || save.pt['b.' + q.bagS]) save.bagS = q.bagS;
+    if (owned('ball', q.ball)) save.ball = q.ball;
+    if (owned('trail', q.trail)) save.trail = q.trail;
+    applyLooks();
+    SND.win(1);
+    buzz(14);
+  } else {
+    kitName = what == 'name' ? i : 0;
+    SND.tick();
+  }
 }
 // ===== one kind of part. Tap one you own to use it, or one you don't to see how to win it =====
 function workshop() {
@@ -395,6 +460,11 @@ $('bagL').onclick = e => {
       bagScreen();
       $('bag').scrollTop = y;
     };
+  if (D.k) {
+    const [w, i] = D.k.split('.');
+    kitTap(w, +i);
+    return redo();
+  }
   // what is on show
   if (D.sets) return wipeTo(() => progScreen('sets'), true);
   if (D.page) {
@@ -574,7 +644,7 @@ $('bgX').onclick = () => {
     }
     show('end');
     mode = 'end';
-    $('eFr').hidden = !(round && round.all && round.sd && round.sc.length >= round.list.length);
+    friendButton();
     $('eSl').textContent = f.t;
     freshWins($('eL'));
   }, true);

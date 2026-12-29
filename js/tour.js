@@ -110,8 +110,32 @@ const TOUR = {
       hard: [0.12, 0.12, 0.12, 0.15, 0.15, 0.05, 0.18, 0.18, 0.12][i],
       ...(i == 8 ? { final: 1 } : {}),
     })),
+    // season 5: the home course, open from the start
+    { n: 'Home Opener', h: [63, 64, 65], d: 'The first three at home, with the lake calm.', ws: 4, hard: 0.02 },
+    { n: 'Dam to Dam', h: [66, 67, 64], d: 'Three par 3s, and water on all of them.', ws: 6 },
+    { n: 'Creek Classic', h: [68, 69, 65], d: 'Down the creek and up the rocks.', ws: 6 },
+    { n: 'Valley Wind', h: [70, 63, 71], d: 'A 16 mph wind off the valley floor.', ws: 16, hard: 0.1 },
+    { n: 'Old School', h: [68, 64, 67], d: 'Three clubs only: 3-wood, 8-iron and putter.', ws: 4, bag: [1, 6, 10], hard: 0.1 },
+    {
+      n: 'Summer Greens',
+      h: [69, 67, 65],
+      d: 'Baked, shiny greens. Putts roll half again as far.',
+      ws: 6,
+      fast: 0.66,
+      hard: 0.06,
+    },
+    { n: 'First Rain', h: [71, 70, 68], d: 'The first storm of fall. Nothing rolls out.', ws: 9, rain: 1 },
+    { n: 'Foothill Masters', h: [64, 69, 70], d: 'Uphill into a 13 mph wind.', ws: 13, hard: 0.06 },
+    {
+      n: 'Club Championship',
+      h: [66, 68, 71],
+      d: 'Over the water, along the creek and home. Double points.',
+      ws: 9,
+      fast: 0.8,
+      final: 1,
+    },
   ],
-  seasons: ['Season 1', 'Season 2', 'Season 3', 'Season 4'],
+  seasons: ['Season 1', 'Season 2', 'Season 3', 'Season 4', 'Home'],
   // what the first win of each event earns, in order: a club from the difficulty's own line, or a new look
   prizes: ['putter', 'ball', 'wedge', 'cover', 'iron', 'bag', 'wood', 'trail', 'driver'],
   points: [100, 70, 50, 40, 32, 26, 21, 17, 14, 12, 10, 8, 6, 5, 4, 3, 2, 1],
@@ -129,7 +153,8 @@ const ME = -1,
   eventDone = (t, e) => save.tour[tourKey(t, e)],
   seasonOf = e => (e / 9) | 0,
   // a new season opens with its course, and the last one after both finals
-  seasonOpen = (t, s) => !s || (s == 3 ? !!eventDone(t, 17) : s == 1 ? !!save.farm : !!(eventDone(t, 8) && eventDone(t, 17))),
+  seasonOpen = (t, s) =>
+    !s || s == 4 || (s == 3 ? !!eventDone(t, 17) : s == 1 ? !!save.farm : !!(eventDone(t, 8) && eventDone(t, 17))),
   seasonShut = s =>
     s == 3
       ? 'Finish the season 2 final to open it'
@@ -153,10 +178,13 @@ function fieldFor(t, e, seed) {
   r();
   return TOUR.field.map((n, id) => ({
     id,
-    s: ev.h.map(h => holeRel(r, id, W.HOLES[h].par, mu + (h > 17 && h < 27 ? 0.12 : 0))),
+    s: ev.h.map(h => holeRel(r, id, W.HOLES[h].par, mu + courseMu(h))),
     lag: ((r() * 3) | 0) - 1,
   }));
 }
+// the farm plays harder than its par, and the short par 4s at home play easier
+const foeNames = L => (L.length > 3 ? `${L.length} others` : names(L.map(golfer)));
+const courseMu = h => (h > 62 ? -0.3 : h > 17 && h < 27 ? 0.12 : 0);
 const sumOf = a => a.reduce((x, y) => x + y, 0);
 // the board once you have finished some holes. Places are shared, as they are on a real one
 function boardAt(t, e, seed, mine) {
@@ -192,15 +220,23 @@ function boardRows(B, top, near) {
   return [...keep].sort((a, b) => a - b);
 }
 function boardHTML(B, top = 4, near = 1) {
-  let last = -1;
+  let last = -1,
+    g = round && round.tour ? guestRow(round.tour.t, round.tour.e, myRow(B).thru) : null;
+  // a friend slots in by score, above the first row they are ahead of
+  const slot = r => {
+    if (!g || (r && r.tot <= g.v)) return '';
+    const h = g.html;
+    g = null;
+    return h;
+  };
   return `<div class="bd">${boardRows(B, top, near)
     .map(i => {
       const r = B[i],
         cut = i > last + 1;
       last = i;
-      return `<div data-id="${r.id}" class="${r.id == ME ? 'me' : ''}${cut ? ' cut' : ''}"><i>${r.p}</i><b>${golfer(r.id)}</b><small>${r.thru >= 3 ? 'Done' : r.thru ? `After ${r.thru}` : 'Yet to start'}</small><em class="${r.tot < 0 ? 'rd' : ''}">${parText(r.tot)}</em></div>`;
+      return `${slot(r)}<div data-id="${r.id}" class="${r.id == ME ? 'me' : ''}${cut ? ' cut' : ''}"><i>${r.p}</i><b>${golfer(r.id)}</b><small>${r.thru >= 3 ? 'Done' : r.thru ? `After ${r.thru}` : 'Yet to start'}</small><em class="${r.tot < 0 ? 'rd' : ''}">${parText(r.tot)}</em></div>`;
     })
-    .join('')}</div>`;
+    .join('')}${slot()}</div>`;
 }
 // rows slide from where they were one hole ago
 function boardMove(el, was, now) {
@@ -321,7 +357,7 @@ const eventPlace = () =>
 const eventBrief = () => {
   const { t, e, sd, po } = round.tour,
     ev = TOUR.events[e];
-  return `<div class="brief"><b>${ev.n}</b><p>${po ? `Playoff against ${po.foes.map(golfer).join(' and ')}. Lowest score wins.` : ev.d}</p></div>${po ? '' : boardHTML(boardAt(t, e, sd, myScores()), 3, 0)}`;
+  return `<div class="brief"><b>${ev.n}</b><p>${po ? `Playoff against ${foeNames(po.foes)}. Lowest score wins.` : ev.d}</p></div>${po ? '' : boardHTML(boardAt(t, e, sd, myScores()), 3, 0)}`;
 };
 
 // a hole of an event is finished: move the board, then the next hole, a playoff or the prize giving
@@ -352,9 +388,7 @@ function eventStep() {
   W.prep(round.list[round.sc.length]);
   eventPanel(
     more ? (n == 1 ? 'Ace!' : ball.st != 'in' ? 'Picked up' : scoreName(d)) : 'Playoff!',
-    more
-      ? `${standing(B)}.`
-      : `You and ${T.po.foes.map(golfer).join(' and ')} finished level. Lowest score on ${W.def.name} wins it.`,
+    more ? `${standing(B)}.` : `You and ${foeNames(T.po.foes)} finished level. Lowest score on ${W.def.name} wins it.`,
     boardHTML(B),
     more ? `On to ${W.HOLES[round.list[round.sc.length]].name}` : 'Play it off',
     d < 0 || !more,
@@ -366,7 +400,7 @@ function playoffStep(n, d) {
   const { t, e, sd, po } = round.tour,
     r = seededRandom(sd * 13 + ++po.n * 977);
   r();
-  const L = po.foes.map(id => ({ id, d: holeRel(r, id, W.par, TOUR.tiers[t].mu + (W.n > 17 && W.n < 27 ? 0.12 : 0)) })),
+  const L = po.foes.map(id => ({ id, d: holeRel(r, id, W.par, TOUR.tiers[t].mu + courseMu(W.n)) })),
     best = Math.min(d, ...L.map(q => q.d)),
     B = boardAt(t, e, sd, myScores());
   if (d > best)
@@ -383,7 +417,7 @@ function playoffStep(n, d) {
   saveGame();
   eventPanel(
     'Still level',
-    `You and ${po.foes.map(golfer).join(' and ')} both made ${scoreName(d).toLowerCase()}. Go again.`,
+    `You and ${foeNames(po.foes)} both made ${scoreName(d).toLowerCase()}. Go again.`,
     '',
     'Play it again',
     false,
@@ -430,16 +464,18 @@ function finishEvent(p, B, before, note) {
     save.title = { ...save.title, [titleKey(t, sn)]: 1 };
     save.coins += T.purse * 3;
   }
-  const goals = [...pendingWins, ...checkGoals()];
+  const goals = [...pendingWins, ...checkGoals()],
+    G_ = guestAt(t, e);
   pendingWins = [];
+  if (G_) noteResult(G_.nm, `e${t}.${e}.${G_.sd}`, s, sumOf(G_.s));
   saveGame();
   round.over = 1;
   const nx = e < TOUR.events.length - 1 && eventOpen(t, e + 1) ? e + 1 : null;
   eventPanel(
     p == 1 ? 'You win!' : ordinal(p),
-    `${note ? note + ' ' : ''}${parText(s) == 'E' ? 'Even par' : `${Math.abs(s)} ${s < 0 ? 'under' : 'over'} par`}${p > 1 && !note ? `. ${golfer(B[0].id == ME ? B[1].id : B[0].id)} won at ${parText(B.find(r => r.id != ME).tot)}` : ''}. Worth ${pointsFor(p, e)} points.`,
+    `${note ? note + ' ' : ''}${parText(s) == 'E' ? 'Even par' : `${Math.abs(s)} ${s < 0 ? 'under' : 'over'} par`}${p > 1 && !note ? `. ${golfer(B[0].id == ME ? B[1].id : B[0].id)} won at ${parText(B.find(r => r.id != ME).tot)}` : ''}. Worth ${pointsFor(p, e)} points.${guestLine(t, e, s)}`,
     (title
-      ? `<div class="tro big"><img src="${TROPHY.pic(renderer, 9, t)}" alt=""><b>Season ${sn + 1} champion on ${T.n}</b><small>${(T.purse * 3).toLocaleString('en-US')} coins on top</small></div>`
+      ? `<div class="tro big"><img src="${TROPHY.pic(renderer, 9, t)}" alt=""><b>${seasonName(sn)} champion on ${T.n}</b><small>${(T.purse * 3).toLocaleString('en-US')} coins on top</small></div>`
       : '') +
       (first
         ? `<div class="tro"><img src="${TROPHY.pic(renderer, e % 9, t)}" alt=""><b>${ev.n} trophy</b><small>On your shelf</small></div>` +
@@ -452,6 +488,7 @@ function finishEvent(p, B, before, note) {
     p == 1,
   );
   round.nx = nx;
+  friendButton();
   $('eC').classList.add('coin');
   $('eC').textContent = `${coins_.toLocaleString('en-US')} coins earned. ${spinText()}`;
   $('eM').innerHTML = save.spins ? spinMeter() : '';
@@ -484,11 +521,18 @@ const SEASON2 = ['cider', 'moonlit', 'hallow'],
     { 2: 'ball.steel', 5: 'P.s.steel', 8: 'P.b.steel' },
     { 2: 'ball.crown', 5: 'P.h.crown', 8: 'P.b.crown' },
   ];
+// the home season does the same
+const HOME_LOOKS = [
+  { 2: 'P.g.acorn', 5: 'P.c.bluebird', 8: 'P.b.picnic' },
+  { 2: 'P.s.redwood', 5: 'P.c.turkey', 8: 'P.b.dusk' },
+  { 2: 'P.h.sundown', 5: 'P.c.bobcat', 8: 'P.b.member' },
+];
+const seasonName = s => (s == 4 ? 'Home season' : `Season ${s + 1}`);
 // a prize as text: "C.putter.copper", "P.c.wolf", "ball.silver"
 function eventPrize(t, e) {
   const s = seasonOf(e);
   if (s == 3) return e % 9 < 4 ? `F.${e % 9}` : `C.${SEASON4_CLUBS[(e % 9) - 4]}.${SEASON4[t]}`;
-  if (s == 2) return SEASON3[t][e % 9] || `coins.${TOUR.tiers[t].purse * 2}`;
+  if (s == 2 || s == 4) return (s == 4 ? HOME_LOOKS : SEASON3)[t][e % 9] || `coins.${TOUR.tiers[t].purse * 2}`;
   const l = s ? SEASON2[t] : TOUR.tiers[t].line,
     k = TOUR.prizes[e % 9];
   return SLOTS[k] ? `C.${k}.${l}` : k == 'cover' || k == 'bag' ? `P.${k[0]}.${TOUR_LOOKS[l][k]}` : `${k}.${TOUR_LOOKS[l][k]}`;
@@ -538,7 +582,7 @@ const tourFrom = p => {
   for (let t = 0; t < 3; t++)
     for (let e = 0; e < TOUR.events.length; e++)
       if (eventPrize(t, e) == 'P.' + p || eventPrize(t, e) == p)
-        return `Tour on ${TOUR.tiers[t].n}<br>season ${seasonOf(e) + 1}, event ${(e % 9) + 1}`;
+        return `Tour on ${TOUR.tiers[t].n}<br>${seasonName(seasonOf(e)).toLowerCase()}, event ${(e % 9) + 1}`;
   return '';
 };
 
@@ -628,7 +672,7 @@ function eventCard(e) {
   openEvent = e;
   $('tuC').innerHTML =
     `<div class="frame" style="background-image:url(img/h${picOf(ev.h[1])}.webp)"><b>${ev.n}</b><button id="tuX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 4l15 16M20 5L4 19" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></button></div>` +
-    `<p>${ev.d}</p><p class="sm">${ev.h.map(h => W.HOLES[h].name).join(', ')}. Par ${parOf(ev.h)}, ${TEE[T.tee].n.toLowerCase()} tees.${r ? ` Your best is ${ordinal(r.p)}.` : ''}</p>` +
+    `<p>${ev.d}</p><p class="sm">${ev.h.map(h => W.HOLES[h].name).join(', ')}. Par ${parOf(ev.h)}, ${TEE[T.tee].n.toLowerCase()} tees.${r ? ` Your best is ${ordinal(r.p)}.` : ''}${guestAt(t, e) ? ` ${guestAt(t, e).nm} is playing too, and finished at ${parText(sumOf(guestAt(t, e).s))}.` : ''}</p>` +
     `<div class="fw${got ? ' got' : ''}"><img class="cup" src="${TROPHY.pic(renderer, e % 9, t)}" alt="">${q.pic}<div><small>${got ? 'You won these' : 'First win'}</small><b>${q.n}</b><small>${seasonOf(e) == 3 && p[0] != 'F' ? 'the holes and the trophy' : 'and the trophy'}</small></div></div>` +
     `<div class="pay">${[0, 1, 2].map(i => `<div><b class="coin">${c(i).toLocaleString('en-US')}</b><span>${ordinal(i + 1)}</span></div>`).join('')}</div>` +
     (save.trn && !on ? `<p class="sm">Starting this ends your round at the ${TOUR.events[save.trn.RD.tour.e].n}.</p>` : '');

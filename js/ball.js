@@ -93,10 +93,9 @@ function step(dt) {
         v.z *= -0.16;
         v.y *= 0.55;
         b.rpm *= 0.2;
-        pinShake = 0.085;
-        tone(1180, 0.34, 0.5, 'triangle');
-        tone(2260, 0.16, 0.38, 'triangle');
-        noise(3000, 2, 0.3, 0.03);
+        shot.vp = Math.sqrt(L);
+        pinShake = 0.03 + 0.07 * clamp(shot.vp / 18, 0, 1);
+        SND.pole(shot.vp);
         buzz(22);
         msg('Off the pin!', 1000);
       }
@@ -313,7 +312,7 @@ function step(dt) {
         v.multiplyScalar(0.62);
         const c = Math.sign(dx * v.z - dz * v.x) || 1;
         v.applyAxisAngle(new V3(0, 1, 0), c * 0.5);
-        SND.cup();
+        SND.lip(clamp(s / 4, 0.2, 1));
         pinShake = 0.02;
         buzz(14);
         msg('Lipped out');
@@ -699,11 +698,14 @@ function holed() {
     pt = shot.k == 'putter',
     dy = eventKind(),
     q = hole.n - W.par;
+  shot.vh = Math.hypot(ball.v.x, ball.v.z);
   startDrop(ball.v.x, ball.v.z);
   ball.st = 'in';
   mode = 'done';
   pinShake = Math.max(pinShake, 0.012);
   const dl = lessMotion.matches ? 150 : 850;
+  if (pt && f0 >= 1) save.k.lputt = Math.max(save.k.lputt | 0, Math.round(f0 * 3));
+  if (!pt) save.k.hout = Math.max(save.k.hout | 0, Math.round(f0));
   if (pt && f0 * 3 >= 30) feat('long');
   if (pt && f0 * 3 >= 20) tally('putt');
   if (!pt && f0 >= 100) tally('near');

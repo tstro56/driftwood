@@ -171,7 +171,7 @@ $('again').onclick = () => {
   SND.tick();
   if (inEvent()) return eventNext();
   if (round && round.mt && round.sc.length >= round.list.length) {
-    const m = { key: round.key, sd: round.sd, tee: round.tee, dif: round.dif, ...round.mt };
+    const m = { key: round.key, sd: round.sd, tee: round.tee, dif: round.dif, p: foesOf(round.mt) };
     return wipeTo(() => startMatch(m));
   }
   if (!eventKind() && !(round && round.all && round.sc.length < round.list.length)) {

@@ -274,6 +274,7 @@ float a=smoothstep(w,w*.5,abs(d-r))*.95+step(d,r)*.3+smoothstep(w*1.2,w*.7,d);re
     uReal: { value: 0 },
     tWay: { value: null },
     uTall: { value: 1 },
+    uMap: { value: 0 }, // 1 while the pause map is up
     uTee: { value: [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()] },
     uWL: { value: 0 },
     uGo: { value: new THREE.Vector4(0, 0, 0, 1) },
@@ -367,7 +368,7 @@ float a=smoothstep(w,w*.5,abs(d-r))*.95+step(d,r)*.3+smoothstep(w*1.2,w*.7,d);re
     `varying vec3 vP,vN;void main(){vP=position;vN=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
     ZONE +
       `
-uniform sampler2D tSdf,tShade;uniform vec4 uB;uniform vec2 uTee[3];uniform float uWL,uGrid,uWet;uniform vec4 uGo;uniform vec3 uGc;uniform sampler2D tWay;uniform float uReal;varying vec3 vP,vN;
+uniform sampler2D tSdf,tShade;uniform vec4 uB;uniform vec2 uTee[3];uniform float uWL,uGrid,uWet;uniform vec4 uGo;uniform vec3 uGc;uniform sampler2D tWay;uniform float uReal,uMap;varying vec3 vP,vN;
 void main(){vec2 p=vP.xz,uv=(p-uB.xy)/uB.zw;vec4 s=texture2D(tSdf,uv)*31.875-16.;float dist=distance(vP,cameraPosition);
 vec3 kf=br(p*1.07+5.,dist,.024),k=br(p,dist,.058),K=br(p.yx*.9+7.,dist,.020),big=sn(p*.00011).rgb*.6+sn(p*.00027+.4).rgb*.4-.5,md=sn(p*.0011).rgb-.5;float wob=(k.r*.7+k.b*.4+md.r*.8)*(.25+min(dist,160.)*.0065);
 // woodland floor: moss, fern and drifts of fallen leaves
@@ -388,7 +389,7 @@ if(uReal>.5){vec3 wy=texture2D(tWay,uv).rgb*smoothstep(.4,1.6,te+wob*.4);c=mix(c
 c=mix(c,uPal[9]*.6,smoothstep(.1,-.5,vP.y-uWL)*(1.-uReal*step(1.5,s.a)));
 // colour wanders a little from stroke to stroke, less on the short grass
 float am=mix(1.,.95,smoothstep(.2,-.2,min(s.r,te)))*(1.-gm*.55);c*=1.+(k.r*.34+kf.r*.26+K.r*.20+md.r*.16)*am;c=mix(c,c*vec3(1.17,1.03,.78),smoothstep(0.,.35,k.g+md.b*.4)*.6*am);c=mix(c,c*vec3(.80,.98,1.10),smoothstep(0.,-.35,k.g+md.b*.4)*.6*am);
-vec3 N=normalize(vN);float sh=texture2D(tShade,uv).r,x=max(dot(N,uSun),0.)/max(uSun.y,.27)*smoothstep(.15,.95,sh)+k.b*.16*(1.-gm*.6);
+vec3 N=normalize(vN);float sh=mix(texture2D(tShade,uv).r,1.,uMap*mix(.35,.62,uReal)),x=max(dot(N,uSun),0.)/max(uSun.y,.27)*smoothstep(.15,.95,sh)+k.b*.16*(1.-gm*.6);
 c*=mix(uShd,uLit,smoothstep(.10,.62,x)*.66+smoothstep(.62,1.05,x)*.34);c*=1.-uWet*.12;
 if(uGrid>.01&&s.g<.3){vec2 o=p-uGo.xy;float a=-dot(o,uGo.zw),b=dot(o,vec2(-uGo.w,uGo.z));vec2 q=vec2(a,b)/uGc.x,e=abs(fract(q+.5)-.5)*uGc.x,fw=max(fwidth(q)*uGc.x,vec2(.0005));
 float l=max(1.-smoothstep(.004,.004+fw.x*1.1,e.x),1.-smoothstep(.004,.004+fw.y*1.1,e.y));
@@ -418,7 +419,7 @@ c=zone(c,p);gl_FragColor=vec4(fog(c,vP),0.);}`,
     new THREE.SphereGeometry(1500, 32, 24),
     mat(
       `varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position.z=gl_Position.w*.99999;}`,
-      `uniform float uCloud;uniform vec4 uPk;uniform vec2 uDisc;uniform float uAur;varying vec3 vD;
+      `uniform float uCloud;uniform vec4 uPk;uniform vec2 uDisc;uniform float uAur,uMap,uSea;varying vec3 vD;
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return vn(p)*.5+vn(p*2.1+3.)*.27+vn(p*4.3+9.)*.15+vn(p*8.7)*.08;}
 void main(){vec3 d=normalize(vD);float e=d.y,a=atan(d.x,-d.z),fr_=step(abs(a),1.7);if(abs(a)>1.5708)a=sign(a)*(3.14159-abs(a));vec3 k=texture2D(tB,vec2(a*1.1,e*2.6)).rgb-.5,K=texture2D(tB,vec2(a*.45+.2,e*1.1)).rgb-.5;
@@ -432,6 +433,9 @@ vec2 r=vec2(cos(a),sin(a));float px=(a-uPk.x)/(uPk.y*1.87),pk=uPk.y*pow(max(0.,1
 if(e<pk*fr_){vec3 w=texture2D(tB,vec2(a*2.-e*2.6,e*3.4)).rgb-.5;float sw=smoothstep(.075,.115,e+w.r*.09),li=smoothstep(-.09,.09,px*-sign(uSun.x)+w.g*.6);vec3 m=mix(mix(uHor,mix(uPal[9],uShd,.4),.70),mix(mix(uShd,vec3(.72,.82,.95),.65),vec3(1.,.98,.93)*mix(vec3(1.),uLit,.7),li),sw);if(uRed>.5){float l2=smoothstep(-.35,.25,px*-sign(uSun.x)+w.g*.7+(vn(vec2(a*44.,1.))-.5)*.9);m=beds(mix(uPal[9],uPal[8],l2)*mix(uShd,uLit,.35+.5*l2),e*190.,w.r*1.5);m=mix(m,uFogC,.34);c=mix(m,uHor,smoothstep(.07,.0,e)*.6);}else c=mix(m,uHor,smoothstep(.11,.0,e)*.7+uCloud*.10);}
 // three ridges of firs, each bluer than the one in front
 for(int i=0;i<3;i++){float f=float(i),s=2.6+f*1.9,w=70.-f*16.;float y=uPk.z*(.108-f*.026)+uPk.z*((fb(r*s+f*11.)-.5)*(.13-f*.022)+(1.-abs(fract(a*w)*2.-1.))*h2(vec2(floor(a*w),f))*(.008+f*.007))-(1.-uPk.z)*.06;if(uRed>.5){float n=vn(vec2(a*(5.+f*3.)+f*9.,f))*.7+vn(vec2(a*(17.+f*8.),f+4.))*.3;y=.012+(2.-f)*.004+(.085-f*.022)*(smoothstep(.47,.50,n)*.5+smoothstep(.57,.60,n)*.32+smoothstep(.66,.68,n)*.3)+(n-.5)*.02;}float ed=smoothstep(y+.0016,y-.0016,e);if(ed>0.){if(uRed>.5){vec3 w3=texture2D(tB,vec2(a*3.+f*.3,e*7.)).rgb-.5;vec3 mc=beds(mix(uPal[9],uPal[8],.45+w3.r*.8)*mix(uShd,uLit,.6),e*260.+f*3.,w3.g*2.);c=mix(c,mix(uFogC,mc,.30+f*.20),ed);continue;}vec3 w2=texture2D(tB,vec2(a*2.2+f*.3,e*5.)).rgb-.5;c=mix(c,mix(uFogC,mix(uPal[0],uShd,.40)*(1.+w2.r*.5),.34+f*.22),ed);}}
+// from the blimp the land goes on past the edge of the hole
+if(uMap>.5&&e<0.){vec2 p=cameraPosition.xz+d.xz*(cameraPosition.y-8.)/max(.03,-e);float D=distance(vec3(p.x,8.,p.y),cameraPosition);vec3 k1=br(p,D,.058),k2=br(p.yx*.9+7.,D,.020),n1=sn(p*.00011).rgb*.6+sn(p*.00027+.4).rgb*.4-.5,n2=sn(p*.0011).rgb-.5;
+c=mix(uPal[0],uPal[1],smoothstep(-.18,.20,n1.r+k2.r*.3+n2.g*.3));c=mix(c,uPal[2],smoothstep(.04,.40,n1.g+n2.b*.32+k2.g*.22)*.62);if(uSea>.5)c=mix(uPal[10],uPal[11],.3+k1.r*.5);c*=1.+(k1.r*.34+k2.r*.2+n2.r*.16);c*=mix(uShd,uLit,.9);}
 gl_FragColor=vec4(c,0.);}`,
       { side: THREE.BackSide, depthWrite: false },
     ),
@@ -669,9 +673,12 @@ gl_FragColor=vec4(c,0.);}`,
   tx.anisotropy = 4;
   const treeOf = t_ =>
       mat(
-        `attribute vec3 iP;attribute vec4 iS;varying vec2 vU;varying vec3 vP;varying float vT,vX,vD;uniform float uT,uGale,uTall;
+        `attribute vec3 iP;attribute vec4 iS;varying vec2 vU;varying vec3 vP;varying float vT,vX,vD;uniform float uT,uGale,uTall,uMap,uReal;
 void main(){vec3 to=cameraPosition-iP;vec2 f=normalize(to.xz);vec3 r=vec3(f.y,0.,-f.x);float gu=.55+.45*sin(uT*.5-iP.x*.03+iP.z*.02),sw=(sin(uT*1.5+iP.x*.3+iP.z*.2)*.6+sin(uT*3.1+iP.x*1.7)*.25)*.017*uGale*gu*position.y*position.y*iS.y;
-vec3 p=iP+r*(position.x*iS.x+sw)+vec3(0.,position.y*iS.y*uTall,0.);vP=p;float u=position.x+.5;vX=position.x*2.;if(iS.z<0.)u=1.-u;float ty=iS.w,lo=step(3.5,ty);vU=vec2((ty-lo*4.+.01+u*.98)/4.,(position.y*.985+.004+1.-lo)*.5);vT=abs(iS.z);vD=length(to)*min(1.,15.8/iS.x);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+vec3 p=iP+r*(position.x*iS.x+sw)+vec3(0.,position.y*iS.y*uTall,0.);vP=p;float u=position.x+.5;vX=position.x*2.;if(iS.z<0.)u=1.-u;float ty=iS.w,lo=step(3.5,ty);vU=vec2((ty-lo*4.+.01+u*.98)/4.,(position.y*.985+.004+1.-lo)*.5);vT=abs(iS.z);vD=length(to)*min(1.,15.8/iS.x);
+// on the pause map an oak is its crown seen from above, facing the blimp, with no trunk
+if(uMap*uReal>.5&&iS.w!=3.&&iS.w!=4.){vec3 R=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),U_=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);p=iP+vec3(0.,iS.y*.6+iS.x*.5,0.)+(R*position.x+U_*(position.y-.5)*.94)*iS.x;vP=p;vU.y=((.22+.77*position.y)*.985+.004+1.-lo)*.5;}
+gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
         `uniform sampler2D tA;varying vec2 vU;varying vec3 vP;varying float vT,vX,vD;
 void main(){if(vD<9.5)discard;vec4 t=texture2D(tA,vU);if(t.a<mix(.42,.22,smoothstep(50.,300.,vD)))discard;t.rgb/=max(t.a,.4);vec3 R=normalize(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])),V=normalize(vP-cameraPosition);
 float side=dot(R,uSun)*vX;vec3 c=t.rgb*(.88+.30*(vT-.75))*mix(uShd*.95,uLit*1.1,smoothstep(-.5,.6,side*.8+vU.y-.40));c=mix(c,c*vec3(1.22,1.06,.72),step(1.,vT)*(vT-1.)*2.2);gl_FragColor=vec4(fog(c,vP),0.);}`,
@@ -2170,7 +2177,16 @@ vec2 d=u-.5;c*=1.-dot(d,d)*.22;gl_FragColor=vec4(mix(c,o.rgb,smoothstep(.2,.85,o
     if (spr[id]) return spr[id];
     const k = id[0],
       i = +id.slice(1),
-      a = k == 's' ? cact().uniforms.tA.value.image : k == 'h' ? farm().uniforms.tA.value.image : atlas,
+      a =
+        k == 's'
+          ? cact().uniforms.tA.value.image
+          : k == 'h'
+            ? farm().uniforms.tA.value.image
+            : k == 'o'
+              ? oak().uniforms.tA.value.image
+              : k == 'w'
+                ? snow().uniforms.tA.value.image
+                : atlas,
       c = document.createElement('canvas');
     c.width = 128;
     c.height = 256;

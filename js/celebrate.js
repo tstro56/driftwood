@@ -222,12 +222,11 @@ function stepReplay(dt) {
     r.hit = 1;
     if (r.ring) SND.win(1);
     else if (r.In) {
-      SND.cup();
+      SND.cup(shot && shot.vh);
       ball.st = 'wet';
     } else {
       pinShake = 0.085;
-      tone(1180, 0.34, 0.5, 'triangle');
-      tone(2260, 0.16, 0.38, 'triangle');
+      SND.pole((shot && shot.vp) || 12);
     }
   }
   tracePath = [];
