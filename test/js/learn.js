@@ -243,7 +243,7 @@ function welcome() {
 const WALK = [
   [
     () => homeScreen(),
-    '#pickB',
+    '#pickB:not([hidden]),#newB:not([hidden])',
     'Round setup',
     'Choose the course, the holes, how far back you start, and how hard it is. Easy has light wind and a bigger cup.',
   ],
