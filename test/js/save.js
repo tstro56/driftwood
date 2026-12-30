@@ -32,6 +32,7 @@ const SAVE_KEY = 'dwtest1',
     day: null,
     spun: 0,
     told: 0,
+    lrn: 0, // 1 once the lesson was offered, 2 once it was finished
     v: 2,
     desert: 0,
     farm: 0,
@@ -332,7 +333,7 @@ function mergeSaves(hi, lo) {
   o.k = maxOf(lo.k, hi.k);
   if (kn.k.str != null) o.k.str = kn.k.str;
   if (hi.k.one != null) o.k.one = hi.k.one;
-  for (const k of ['holes', 'spins', 'spun', 'told']) o[k] = Math.max(hi[k], lo[k]);
+  for (const k of ['holes', 'spins', 'spun', 'told', 'lrn']) o[k] = Math.max(hi[k], lo[k]);
   if (hi.day && lo.day && hi.day.d == lo.day.d) {
     const b = [hi.day.best, lo.day.best].filter(x => x != null);
     o.day = { d: hi.day.d, best: b.length ? Math.min(...b) : null, n: Math.max(hi.day.n, lo.day.n) };

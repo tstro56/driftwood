@@ -484,14 +484,17 @@ function setup() {
     );
 }
 const tip = t => {
+  if (inLesson()) t = ''; // the lesson has its own card
   $('tip').textContent = t;
   $('tip').classList.toggle('pt', mode == 'aim' && clubIdx == 10);
 };
 // the very first hole teaches itself, one thing at a time: aim, then the swing, then the putt
 let coachStep = 0;
 function coach() {
+  if (inLesson()) return lessonCard();
+  $('lsn').hidden = true;
   let c = '';
-  if (!save.holes && !eventKind() && mode == 'aim')
+  if (!save.holes && save.lrn != 2 && !eventKind() && mode == 'aim')
     c = clubIdx == 10 ? (hole.putts < 2 ? 'putt' : '') : coachStep < 1 && !hole.n ? 'aim' : hole.n < 3 ? 'swing' : '';
   $('coach').className = c;
   $('hud').classList.toggle('tA', c == 'aim');

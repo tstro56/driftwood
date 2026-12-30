@@ -381,6 +381,7 @@ hotReload?.snapshot?.(() =>
 if (hotReload?.ready) hotReload.ready(startGame);
 else startGame(hotReload?.data);
 if (!openLink()) window.dwApp?.guide?.();
+setTimeout(welcome, 900);
 window.oxbow = {
   equip,
   openBag,

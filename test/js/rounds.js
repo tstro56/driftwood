@@ -2,6 +2,14 @@
 'use strict';
 
 function shotDone() {
+  if (inLesson() && eventKind() == 'pin') {
+    mode = 'done';
+    const h = hole;
+    setTimeout(() => {
+      if (hole === h && mode == 'done' && inLesson()) lessonShot();
+    }, 900);
+    return;
+  }
   mode = 'rest';
   if (!shot.rq && (shot.pole || shot.ring)) {
     shot.rq = 1;
@@ -593,6 +601,7 @@ function pause() {
       ];
     $('pN').innerHTML = c.map(q => `<div><b>${q[0]}</b><span>${q[1]}</span></div>`).join('');
   }
+  $('pN').hidden = inLesson();
   $('pC').innerHTML =
     round && round.all ? scorecard(round.sc.length, hole.n) : inEvent() ? eventBrief() : eventKind() ? challengeBrief() : '';
   $('pC').innerHTML += matchLine();
@@ -608,7 +617,7 @@ function pause() {
         : `Mulligan<small>${n < 1 ? 'none left' : m ? `hold, ${n} left` : `${n} left`}</small>`;
     $('pX').disabled = inEvent() || (!eventKind() && !m);
     $('pQ').innerHTML =
-      `${inEvent() ? 'Save and quit' : inTrailRound() ? 'Save, trail map' : round && round.ch ? 'Trail map' : eventKind() ? 'Quit' : 'Save and quit'}<small>hold</small>`;
+      `${inEvent() ? 'Save and quit' : inTrailRound() ? 'Save, trail map' : inLesson() ? 'Quit practice' : round && round.ch ? 'Trail map' : eventKind() ? 'Quit' : 'Save and quit'}<small>hold</small>`;
   }
   if (canSave()) {
     keepRound();
@@ -686,6 +695,7 @@ holdButton('pX', () => {
   wipeTo(() => {
     if (mode != 'pause') return;
     unmap();
+    if (inLesson()) return startLesson();
     if (round && round.ch) return startChallenge(round.ci);
     if (round && round.day) {
       startDaily(round.D);
@@ -725,7 +735,7 @@ const saveNextHole = () => {
 holdButton('pQ', () =>
   wipeTo(() => {
     if (mode != 'pause') return;
-    const c = round && round.ch ? round.ci : null,
+    const c = round && round.ch && !round.learn ? round.ci : null,
       ev = inEvent();
     if (finishFlight()) return unmap();
     unmap();
