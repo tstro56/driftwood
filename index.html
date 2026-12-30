@@ -23,7 +23,7 @@
  <div id="aR" class="aim"><svg viewBox="0 0 48 66"><path d="M13 10l21 23-20 24 7 4 21-27L20 6z" fill="#fff"/></svg></div>
  <div id="pinL" class="pin"><span></span><i></i></div><div id="zoneL" class="pin"><span></span></div>
  <div id="meter"><i></i><u></u><span></span></div>
- <div id="cr0" class="pin cr" hidden><span></span></div><div id="cr1" class="pin cr" hidden><span></span></div><div id="cr2" class="pin cr" hidden><span></span></div><div id="coach" aria-hidden="true"><i></i></div><div id="ff" hidden>2x</div><div id="msg"></div><div id="tip"></div>
+ <div id="cr0" class="pin cr" hidden><span></span></div><div id="cr1" class="pin cr" hidden><span></span></div><div id="cr2" class="pin cr" hidden><span></span></div><div id="coach" aria-hidden="true"><i></i></div><div id="ff" hidden>2x</div><div id="msg"></div><div id="tip"></div><div id="lsn" hidden><div><b id="lsT"></b><span id="lsN"></span><button id="lsK" aria-label="Skip practice">Skip</button></div><p id="lsP" aria-live="polite"></p></div>
  <div id="fly" hidden><div><b></b><span>ball mph</span></div><div><b></b><span>feet high</span></div><div><b></b><span>yards</span></div></div>
  <div id="bar"><div id="clubs"><button id="cL" aria-label="Longer club"><svg viewBox="0 0 24 34"><path d="M18 3L5 17l13 14 4-5-8-9 8-9z" fill="#fff8e2"/></svg></button><div><img id="cP" alt=""><p><b id="cN"></b><span id="cY" hidden></span></p></div><button id="cS" aria-label="Shorter club"><svg viewBox="0 0 24 34"><path d="M6 3l13 14L6 31l-4-5 8-9-8-9z" fill="#fff8e2"/></svg></button></div><button id="typeB"></button></div>
  <button id="airB" aria-label="See landing"><svg viewBox="0 0 40 32" fill="#fff"><path d="M9 3h7v4h8V3h7l7 17a8.500 8.500 0 1 1-15 6h-6a8.500 8.500 0 1 1-15-6z"/><circle cx="9" cy="23" r="4.200" fill="#143231"/><circle cx="31" cy="23" r="4.200" fill="#143231"/></svg><span id="airT" hidden>Back</span></button>
@@ -35,7 +35,7 @@
  <div id="pSh" class="sheet up"><div id="pN"></div><div id="pC"></div><button class="go" id="pR">Resume</button><div class="row"><button class="lnk" id="pX">Restart hole</button><button class="lnk" id="pS"></button><button class="lnk" id="pQ">Save and quit</button></div></div>
 </div>
 <div id="home" class="panel" hidden>
- <div id="art"><div id="still"></div><h1>Driftwood</h1><button id="sndB"><svg viewBox="0 0 30 30" fill="currentColor" aria-hidden="true"><path d="M3 11h6l8-7v22l-8-7H3z"/><path class="wv" d="M20 9c4 3 4 9 0 12l-1.500-2c2-2 2-6 0-8zM23 5c7 5 7 15 0 20l-1.500-2c5-4 5-12 0-16z"/></svg></button><div id="hW"><b id="hN"></b><span id="hD"></span></div></div>
+ <div id="art"><div id="still"></div><h1>Driftwood</h1><button id="hlpB" aria-label="How to play"><b>?</b></button><button id="sndB"><svg viewBox="0 0 30 30" fill="currentColor" aria-hidden="true"><path d="M3 11h6l8-7v22l-8-7H3z"/><path class="wv" d="M20 9c4 3 4 9 0 12l-1.500-2c2-2 2-6 0-8zM23 5c7 5 7 15 0 20l-1.500-2c5-4 5-12 0-16z"/></svg></button><div id="hW"><b id="hN"></b><span id="hD"></span></div></div>
  <div class="sheet low"><div class="hb"><button class="go" id="play">Tee off</button>
   <button id="pickB"><b>Round setup</b><span id="pkT"></span></button><button id="newB" hidden><b>Start a new round</b></button></div></div>
 </div>
@@ -62,6 +62,8 @@
 <div id="keepS" class="over" role="dialog" aria-modal="true" aria-labelledby="keepH" hidden><div class="sheet up"><h2 id="keepH">You have a round going</h2><p id="keepT"></p><button class="go" id="keepG">Resume it</button><button class="lnk" id="keepN">Start a new one</button></div></div>
 <div id="balS" class="over" role="dialog" aria-modal="true" aria-labelledby="balH" hidden><div class="sheet up"><h2 id="balH">Which ball today?</h2><div id="balL"></div><button class="go" id="balG">Tee off</button><div class="lk2"><button class="lnk" id="balM">Buy more</button><button class="lnk" id="balX">Close</button></div></div></div>
 <div id="frS" class="over" role="dialog" aria-modal="true" aria-labelledby="frH" hidden><div class="sheet up"><h2 id="frH"></h2><div id="frL"></div><p id="frE" role="status"></p><button class="go" id="frG"></button><button class="lnk" id="frX">Close</button></div></div>
+<div id="lrnS" class="over" role="dialog" aria-modal="true" aria-labelledby="lrH" hidden><div class="sheet up"><div class="hd"><h2 id="lrH"></h2><button id="lrX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 4l15 16M20 5L4 19" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button></div><div id="lrL"></div><button class="go" id="lrG"></button><button class="set2" id="lrB"></button></div></div>
+<div id="walk" role="dialog" aria-modal="true" aria-labelledby="wkT" hidden><div id="wkS"></div><div id="wkC"><div><b id="wkT"></b><span id="wkN"></span></div><p id="wkP" aria-live="polite"></p><button class="go" id="wkG"></button><button class="lnk" id="wkX">Skip the rest</button></div></div>
 <i id="apI" aria-hidden="true"></i><div id="apS" class="over" role="dialog" aria-modal="true" aria-labelledby="apH" hidden><div class="sheet up"><h2 id="apH">Put Driftwood on your Home Screen</h2><video id="apV" src="add-to-home.mp4" poster="poster.jpg" muted loop playsinline preload="none" aria-label="How to do it: tap the dots and Share, tap Add to Home Screen, then tap Add"></video><p id="apT"></p><button class="go" id="apG" hidden>Add it now</button><button class="lnk" id="apX">Play here for now</button></div></div>
 <div id="turn"><b>Turn your phone upright</b></div>
 <div id="cheer" hidden aria-live="polite"><div><b id="cT"></b><span id="cU"></span></div></div>
@@ -117,6 +119,7 @@ addEventListener('load', () =>
 <script src="js/tour.js"></script>
 <script src="js/hubs.js"></script>
 <script src="js/friends.js"></script>
+<script src="js/learn.js"></script>
 <script src="js/camera.js"></script>
 <script src="js/effects.js"></script>
 <script src="js/main.js"></script>

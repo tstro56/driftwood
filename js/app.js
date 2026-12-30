@@ -47,6 +47,7 @@ const dwApp = (window.dwApp = {
     try {
       localStorage.setItem('dwGuide', '1');
     } catch (e) {}
+    setTimeout(welcome, 400);
   },
 });
 addEventListener('beforeinstallprompt', e => {

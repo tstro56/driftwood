@@ -455,6 +455,7 @@ function judgeShot() {
   return sh ? [1, 'Found the fairway'] : [0, lieName(l)];
 }
 function challengeStep(v) {
+  if (inLesson()) return lessonShot();
   const c = round.ch,
     L = round.sc;
   if (c.k == 'shots') {
@@ -697,6 +698,7 @@ const starNeeds = i => {
 };
 // the pause sheet's reminder of what you are playing for
 function challengeBrief() {
+  if (inLesson()) return `<div class="brief"><b>${round.ch.n}</b><p>${round.ch.d}</p></div>`;
   if (round.ch) return `<div class="brief"><b>${round.ch.n}</b><p>${round.ch.d}</p></div>${starNeeds(round.ci)}`;
   const p = dailyPlan(round.D);
   return `<div class="brief"><b>Daily: ${p.n}</b><p>${p.d}</p></div>`;
